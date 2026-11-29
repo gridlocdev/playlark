@@ -100,6 +100,7 @@ export function NowPlaying({
             step={0.1}
             value={position}
             disabled={!duration || state === 'loading'}
+            style={{ '--pl-fill': `${duration ? (position / duration) * 100 : 0}%` }}
             aria-valuetext={`${formatTime(position)} of ${formatTime(duration)}`}
             onInput={(e) => void player.seek(Number(e.currentTarget.value))}
           />
@@ -124,6 +125,7 @@ export function NowPlaying({
           max={1}
           step={0.01}
           value={volume}
+          style={{ '--pl-fill': `${volume * 100}%` }}
           aria-valuetext={`${Math.round(volume * 100)}%`}
           onInput={(e) => player.setVolume(Number(e.currentTarget.value))}
         />

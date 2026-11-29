@@ -33,4 +33,29 @@ test.describe('Settings', () => {
     await expect(dialog, '⌘, again closes it').toBeHidden();
     expect(errors).toEqual([]);
   });
+  test('the app draws its own form controls, in light and dark, and the chevron has room', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openApp(page);
+      await runCommand(page, 'Settings');
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      const look = await dialog.evaluate((root) => {
+        const style = (sel: string) => getComputedStyle(root.querySelector(sel)!);
+        const select = style('select');
+        return {
+          select: select.appearance,
+          chevron: select.backgroundImage.startsWith('url("data:image/svg'),
+          room: parseFloat(select.paddingRight) - parseFloat(select.backgroundSize) - 10,
+          checkbox: style('input[type="checkbox"]').appearance,
+          range: getComputedStyle(document.querySelector('input[type="range"]')!).appearance,
+        };
+      });
+      expect(look).toEqual({ select: 'none', chevron: true, room: 8, checkbox: 'none', range: 'none' });
+      await page.keyboard.press('Escape');
+    }
+    expect(errors).toEqual([]);
+  });
 });

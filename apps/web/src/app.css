@@ -643,9 +643,6 @@
 .pl-volume {
   width: 100px;
 }
-.pl-now input[type='range'] {
-  accent-color: var(--pl-accent);
-}
 .pl-icon-button[aria-pressed='true'] {
   color: var(--pl-accent);
 }
