@@ -2,7 +2,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { DATA, expect, nowPlaying, openApp, songs, test, watchErrors } from './fixtures.ts';
+import { DATA, expect, nowPlaying, openApp, songs, test, viewTitle, watchErrors } from './fixtures.ts';
 
 test.beforeEach(({ seed }) => seed('basic'));
 
@@ -83,12 +83,12 @@ test.describe('Back and forward', () => {
       .getByRole('button', { name: /Harbour Lights/ })
       .click();
     await back.click();
-    await expect(page.locator('.pl-view-title')).toHaveText('Albums');
+    await expect(viewTitle(page)).toHaveText('Albums');
     await page.keyboard.press('ControlOrMeta+BracketLeft');
-    await expect(page.locator('.pl-view-title')).toHaveText('Songs');
+    await expect(viewTitle(page)).toHaveText('Songs');
     await page.keyboard.press('ControlOrMeta+BracketRight');
     await page.keyboard.press('ControlOrMeta+BracketRight');
-    await expect(page.locator('.pl-view-title')).toHaveText('Harbour Lights');
+    await expect(viewTitle(page)).toHaveText('Harbour Lights');
     await page.keyboard.press('ControlOrMeta+Alt+KeyS');
     await expect(sidebar(page)).toBeHidden();
     expect(errors).toEqual([]);
@@ -103,7 +103,7 @@ test.describe('Search', () => {
     const field = page.getByRole('searchbox', { name: 'Search the library' });
     await expect(field).toBeFocused();
     await page.keyboard.type('northwind');
-    await expect(page.locator('.pl-view-title')).toHaveText('Search');
+    await expect(viewTitle(page)).toHaveText('Search');
     await expect(page.getByRole('region', { name: 'Artists' })).toContainText('Northwind Quartet');
     await expect(page.getByRole('region', { name: 'Albums' })).toContainText('Harbour Lights');
     await expect(songs(page).locator('tbody tr')).toHaveCount(3);
@@ -123,7 +123,7 @@ test.describe('Search', () => {
     await expect(page.getByText('Nothing matches “alt”.')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(field).toHaveValue('');
-    await expect(page.locator('.pl-view-title')).toHaveText('Songs');
+    await expect(viewTitle(page)).toHaveText('Songs');
     expect(errors).toEqual([]);
   });
 });
@@ -152,13 +152,16 @@ test.describe('Selecting songs', () => {
 
 test.describe('Long lists', () => {
   test('only the rows in view are drawn, and End reaches the last song', async ({ page }) => {
+    // Copying and scanning 1,500 files takes a while on a busy machine.
+    test.slow();
     const errors = watchErrors(page);
     const many = join(DATA, 'Many');
     mkdirSync(many);
     for (let i = 1; i <= 1500; i++)
       copyFileSync(join(DATA, 'Loose/untagged.mp3'), join(many, `song ${String(i).padStart(4, '0')}.mp3`));
-    await openApp(page);
-    await expect(page.locator('.pl-status')).toContainText('1,507 songs', { timeout: 30_000 });
+    // The scan is the wait here: the status bar counts every song when it is done.
+    await page.goto('/');
+    await expect(page.getByRole('contentinfo')).toContainText('1,507 songs', { timeout: 60_000 });
     await expect(songs(page)).toHaveAttribute('aria-rowcount', '1508');
     expect(await songs(page).locator('tbody tr:not(.pl-spacer)').count()).toBeLessThan(80);
     await songs(page).focus();

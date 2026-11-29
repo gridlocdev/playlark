@@ -22,6 +22,12 @@ export const songs = (page: Page) => page.getByRole('grid', { name: 'Songs' });
 export const nowPlaying = (page: Page) => page.getByRole('region', { name: 'Now playing' });
 
 /** The song titles in the list, top to bottom. */
+/** The status bar along the bottom: the latest notice, the scan and the song count. */
+export const statusBar = (page: Page) => page.getByRole('contentinfo');
+
+/** The current view's title, above the list. */
+export const viewTitle = (page: Page) => page.getByRole('heading', { level: 1 });
+
 export const titles = (page: Page) => songs(page).locator('tbody tr td.pl-col-title').allInnerTexts();
 
 /**
@@ -36,7 +42,7 @@ export async function openApp(page: Page): Promise<void> {
 /** The app has drawn and finished scanning: the songs table has rows and the status bar counts them. */
 export async function waitForApp(page: Page): Promise<void> {
   await songs(page).locator('tbody tr').first().waitFor();
-  await expect(page.locator('.pl-status')).toContainText(/\d+ songs?/);
+  await expect(statusBar(page)).toContainText(/\d+ songs?/);
 }
 
 /** Failed requests the app expects and handles, by status, method and URL. Everything else is an error. */

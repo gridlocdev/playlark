@@ -112,7 +112,7 @@ test.describe('Keyboard focus', () => {
     await page.keyboard.press('Enter');
     await expect(grid).toBeHidden();
     await page.keyboard.press('ControlOrMeta+BracketLeft');
-    await expect(page.locator(`.pl-card[title="${title}"]`)).toBeFocused();
+    await expect(page.getByTitle(title!, { exact: true })).toBeFocused();
     expect(await focusMark(page)).toBe('cover');
     expect(errors).toEqual([]);
   });

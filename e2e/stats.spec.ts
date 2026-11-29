@@ -1,5 +1,8 @@
 // Favourites and play counts in the browser: the heart, the Favourites collection, and keeping them for the next visit.
-import { expect, openApp, test, watchErrors } from './fixtures.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, openApp, test, viewTitle, watchErrors } from './fixtures.ts';
+import { SERVER_DATA } from './server.ts';
 
 test.beforeEach(({ seed }) => {
   seed('basic');
@@ -27,7 +30,7 @@ test.describe('Favourites and play counts', () => {
 
     const collections = page.getByRole('list', { name: 'Collections' });
     await collections.getByRole('button', { name: 'Favourites' }).click();
-    await expect(page.locator('.pl-view-title')).toHaveText('Favourites');
+    await expect(viewTitle(page)).toHaveText('Favourites');
     const list = page.getByRole('grid', { name: 'Favourites' });
     await expect(list.locator('tbody tr')).toHaveCount(1);
     await expect(list.locator('tbody tr')).toContainText('Rain on Tin');
@@ -38,7 +41,10 @@ test.describe('Favourites and play counts', () => {
     await expect(list.locator('tbody tr')).toHaveCount(1);
 
     // Written at most every 2 s, and when the page goes away.
-    await page.waitForTimeout(2_500);
+    const saved = join(SERVER_DATA, 'stats.json');
+    await expect
+      .poll(() => existsSync(saved) && readFileSync(saved, 'utf8'), { timeout: 10_000 })
+      .toContain('"favourite":true');
     await page.reload();
     await collections.getByRole('button', { name: 'Favourites' }).click();
     await expect(page.getByRole('grid', { name: 'Favourites' }).locator('tbody tr')).toContainText(

@@ -2,7 +2,7 @@
 // desktop.spec.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA, expect, openApp, runCommand, songs, test, watchErrors } from './fixtures.ts';
+import { DATA, expect, openApp, runCommand, songs, statusBar, test, watchErrors } from './fixtures.ts';
 
 test.beforeEach(({ seed }) => seed('basic'));
 
@@ -35,7 +35,7 @@ test.describe('Editing tags', () => {
     expect(readFileSync(file).equals(original)).toBe(false);
 
     await page.keyboard.press('ControlOrMeta+KeyZ');
-    await expect(page.locator('.pl-status')).toContainText('Undo Edit Tags');
+    await expect(statusBar(page)).toContainText('Undo Edit Tags');
     await expect(songs(page).getByRole('row', { name: /Salt Air/ })).toBeVisible();
     await expect(songs(page).getByRole('row', { name: /Sea Salt/ })).toHaveCount(0);
     expect(errors).toEqual([]);

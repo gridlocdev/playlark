@@ -1,6 +1,16 @@
 // The first slice: open the folder the server serves, list its songs, play them in order with a queue.
 import { fileURLToPath } from 'node:url';
-import { expect, nowPlaying, openApp, runCommand, songs, test, titles, watchErrors } from './fixtures.ts';
+import {
+  expect,
+  nowPlaying,
+  openApp,
+  runCommand,
+  songs,
+  statusBar,
+  test,
+  titles,
+  watchErrors,
+} from './fixtures.ts';
 
 /** The fixture folder itself, as a person would pick it in the browser's folder picker. */
 const FIXTURE = fileURLToPath(new URL('./fixtures/basic', import.meta.url));
@@ -21,8 +31,8 @@ test.describe('Opening a music folder', () => {
   test('the server’s folder opens by itself and its music files are listed', async ({ page }) => {
     const errors = watchErrors(page);
     await openApp(page);
-    await expect(page.locator('.pl-status')).toContainText('7 songs');
-    await expect(page.locator('.pl-status')).toContainText('Music');
+    await expect(statusBar(page)).toContainText('7 songs');
+    await expect(statusBar(page)).toContainText('Music');
     // notes.txt isn't music, and hidden folders are skipped.
     expect(await titles(page)).not.toContain('secret');
     await expect(page).toHaveTitle(/Playlark/);
@@ -43,8 +53,8 @@ test.describe('Opening a music folder', () => {
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Open Music Folder…' }).click();
     await (await chooser).setFiles(FIXTURE);
-    await expect(page.locator('.pl-status')).toContainText('7 songs');
-    await expect(page.locator('.pl-status')).toContainText('basic');
+    await expect(statusBar(page)).toContainText('7 songs');
+    await expect(statusBar(page)).toContainText('basic');
     expect(await titles(page)).toEqual(ORDER);
     await songs(page)
       .getByRole('row', { name: /Morning Tide/ })

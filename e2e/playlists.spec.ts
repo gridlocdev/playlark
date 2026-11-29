@@ -1,6 +1,6 @@
 // Playlists in the browser, served by the NAS server: listed in the sidebar, played, and missing entries greyed.
 // Editing them is checked in the desktop app (desktop.spec.ts); here the folder can't be written yet.
-import { expect, nowPlaying, openApp, seedMix, test, watchErrors } from './fixtures.ts';
+import { expect, nowPlaying, openApp, seedMix, test, viewTitle, watchErrors } from './fixtures.ts';
 
 test.beforeEach(({ seed }) => {
   seed('basic');
@@ -15,7 +15,7 @@ test.describe('Playlists', () => {
     await openApp(page);
     const sidebar = page.getByRole('list', { name: 'Playlists' });
     await sidebar.getByRole('button', { name: 'Mix' }).click();
-    await expect(page.locator('.pl-view-title')).toHaveText('Mix');
+    await expect(viewTitle(page)).toHaveText('Mix');
     const list = page.getByRole('grid', { name: 'Mix' });
     await expect(list.locator('tbody tr td.pl-col-title')).toHaveText([
       'Rain on Tin',

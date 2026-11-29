@@ -1,5 +1,5 @@
 // Cover art, files that can't be read, and the index kept between visits.
-import { expect, nowPlaying, openApp, songs, test, watchErrors } from './fixtures.ts';
+import { expect, nowPlaying, openApp, songs, statusBar, test, watchErrors } from './fixtures.ts';
 
 /** A cover the server stored, or one the page read itself before the server's scan got to it. */
 const COVER_URL = /^(\.\/api\/covers\/[0-9a-f]{64}|blob:.*)$/;
@@ -41,7 +41,7 @@ test.describe('Files that can’t be read', () => {
     const errors = watchErrors(page);
     await openApp(page);
     await expect(songs(page).locator('.pl-unreadable')).toHaveCount(1);
-    const status = page.locator('.pl-status');
+    const status = statusBar(page);
     await expect(status).toContainText('1 file couldn’t be read.');
     await status.getByRole('button', { name: 'Show' }).click();
     const dialog = page.getByRole('dialog', { name: 'Files That Couldn’t Be Read' });

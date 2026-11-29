@@ -1,7 +1,17 @@
 // The queue (PRD §8.2, §8.4, §8.5): editing Up Next, Play Next and Add to Queue, shuffle, loop, and the queue
 // put back after a reload.
 import type { Page } from '@playwright/test';
-import { expect, nowPlaying, openApp, runCommand, songs, test, waitForApp, watchErrors } from './fixtures.ts';
+import {
+  expect,
+  nowPlaying,
+  openApp,
+  runCommand,
+  songs,
+  statusBar,
+  test,
+  waitForApp,
+  watchErrors,
+} from './fixtures.ts';
 
 test.beforeEach(({ seed }) => seed('basic'));
 
@@ -33,7 +43,7 @@ test.describe('The queue', () => {
     // Delete.
     const salt = upNext(page).getByRole('option', { name: /Salt Air/ });
     await salt.hover();
-    await salt.locator('.pl-queue-remove').click();
+    await salt.getByRole('button', { name: /^Remove / }).click();
     await upNext(page)
       .getByRole('option', { name: /Night Bus/ })
       .click();
@@ -70,12 +80,12 @@ test.describe('Play Next and Add to Queue', () => {
     expect(Math.abs(box.x - (row.x + 200))).toBeLessThan(4);
     expect(Math.abs(box.y - (row.y + row.height / 2))).toBeLessThan(4);
     await page.getByRole('menu').getByRole('menuitem', { name: 'Add to Queue' }).click();
-    await expect(page.locator('.pl-status')).toContainText('Added Night Bus to the queue.');
+    await expect(statusBar(page)).toContainText('Added Night Bus to the queue.');
     await songs(page)
       .getByRole('row', { name: /Salt Air/ })
       .click({ button: 'right' });
     await page.getByRole('menu').getByRole('menuitem', { name: 'Play Next' }).click();
-    await expect(page.locator('.pl-status')).toContainText('Playing next: Salt Air');
+    await expect(statusBar(page)).toContainText('Playing next: Salt Air');
     await expect.poll(() => upNextTitles(page)).toEqual(['Salt Air', 'Night Bus']);
     await page.keyboard.press('ControlOrMeta+ArrowDown');
     await expect(nowPlaying(page)).toContainText('Salt Air');
@@ -114,7 +124,10 @@ test.describe('Shuffle and loop', () => {
     await expect(all).toHaveAttribute('aria-pressed', 'false');
     // Loop This Song plays the 2 s song again instead of moving on.
     await bar.getByRole('button', { name: 'Play' }).click();
-    await page.waitForTimeout(3_000);
+    const position = bar.getByRole('slider', { name: 'Position' });
+    const at = async () => Number(await position.inputValue());
+    await expect.poll(at, { timeout: 10_000 }).toBeGreaterThan(1.2);
+    await expect.poll(at, { timeout: 10_000 }).toBeLessThan(1);
     await expect(bar).toContainText(playing);
     await expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();
     await song.click();
