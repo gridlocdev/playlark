@@ -1,4 +1,4 @@
-import { commandMenu, expect, openApp, test, watchErrors } from './fixtures.ts';
+import { commandMenu, expect, nowPlaying, openApp, songs, test, viewTitle, watchErrors } from './fixtures.ts';
 
 test.describe('Keyboard shortcuts', () => {
   test('before anything is typed, ⌘K lists the commands that can run now first', async ({ page, seed }) => {
@@ -46,6 +46,55 @@ test.describe('Keyboard shortcuts', () => {
     await expect(dialog).toBeHidden();
     await page.keyboard.press('ControlOrMeta+KeyK');
     await expect(commandMenu(page)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the keys for Folders, paging, Select the Playing Song, Favourite, Loop Queue and Skip Back do what Help says', async ({
+    page,
+    seed,
+  }) => {
+    seed('basic');
+    const errors = watchErrors(page);
+    await openApp(page);
+    const list = songs(page);
+    const rows = list.locator('tbody tr[role="row"]');
+
+    await page.keyboard.press('ControlOrMeta+Digit4');
+    await expect(viewTitle(page)).toHaveText('Folders');
+    await page.keyboard.press('ControlOrMeta+Digit1');
+    await expect(viewTitle(page)).toHaveText('Songs');
+
+    // PageDown from the first row: seven songs fit on one page, so it lands on the last.
+    await rows.first().click();
+    await page.keyboard.press('PageDown');
+    await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
+
+    // ⌥⌘F favourites the selected song.
+    const heart = rows.last().getByRole('button', { name: 'Favourite' });
+    await expect(heart).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('ControlOrMeta+Alt+KeyF');
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+
+    // ⌘L selects the song that is playing, wherever the selection was.
+    await rows.nth(2).dblclick();
+    const bar = nowPlaying(page);
+    await expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await rows.first().click();
+    await page.keyboard.press('ControlOrMeta+KeyL');
+    await expect(rows.nth(2)).toHaveAttribute('aria-selected', 'true');
+    await expect(rows.first()).toHaveAttribute('aria-selected', 'false');
+
+    // ⌥⇧⌘R loops the queue.
+    const loopQueue = bar.getByRole('button', { name: 'Loop Queue' });
+    await page.keyboard.press('ControlOrMeta+Alt+Shift+KeyR');
+    await expect(loopQueue).toHaveAttribute('aria-pressed', 'true');
+
+    // ⌥⌘← skips back 10 s, which is the start of a short song.
+    const position = bar.getByRole('slider', { name: 'Position' });
+    const at = async () => Number(await position.inputValue());
+    await expect.poll(at).toBeGreaterThan(0.8);
+    await page.keyboard.press('ControlOrMeta+Alt+ArrowLeft');
+    await expect.poll(at).toBeLessThan(0.6);
     expect(errors).toEqual([]);
   });
 });
