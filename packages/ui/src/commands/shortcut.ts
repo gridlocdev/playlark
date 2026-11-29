@@ -94,6 +94,11 @@ export function isSubmitKey(e: ShortcutEvent, mac = isMac): boolean {
   return e.key === 'Enter' && (mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey;
 }
 
+/** How the Keyboard Shortcuts window and a dialog's main button write ⌘Enter (Ctrl+Enter). */
+export function submitKeyLabel(mac = isMac): string {
+  return mac ? '⌘↩' : 'Ctrl+Enter';
+}
+
 /** ⌘Z, ⇧⌘Z or ⌘Y on a Mac (Ctrl elsewhere): the keys a browser takes for its own undo and redo. */
 export function isUndoKey(e: ShortcutEvent, mac = isMac): boolean {
   return (e.code === 'KeyZ' || e.code === 'KeyY') && (mac ? e.metaKey : e.ctrlKey) && !e.altKey;

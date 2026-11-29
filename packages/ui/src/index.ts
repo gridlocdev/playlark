@@ -19,6 +19,7 @@ export {
   isSubmitKey,
   isUndoKey,
   isMac,
+  submitKeyLabel,
   matchRank,
   parseSequence,
   parseShortcut,

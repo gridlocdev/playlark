@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useRef } from 'preact/hooks';
 import { pictureMime, type Picture, type Song } from '@playlark/core';
-import { Dialog, formatTime } from '@playlark/ui';
+import { Dialog, formatTime, submitKeyLabel } from '@playlark/ui';
 import type { AppController } from './controller.ts';
 import { FIELD_NAMES, type InfoField, type TagEditor } from './tagEditor.ts';
 
@@ -68,7 +68,12 @@ export function SongInfoDialog({ app }: { readonly app: AppController }) {
             <button type="button" class="pl-button" onClick={() => app.close()}>
               Cancel
             </button>
-            <button type="submit" class="pl-button pl-button-primary" disabled={disabled}>
+            <button
+              type="submit"
+              class="pl-button pl-button-primary"
+              disabled={disabled}
+              title={`Save (${submitKeyLabel()})`}
+            >
               Save
             </button>
           </>

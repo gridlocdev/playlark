@@ -28,6 +28,7 @@ export function SettingsDialog({ app, prefs }: { readonly app: AppController; re
     <Dialog
       title="Settings"
       onClose={() => app.close()}
+      onSubmit={() => app.close()}
       actions={
         <button type="button" class="pl-button pl-button-primary" onClick={() => app.close()}>
           Close

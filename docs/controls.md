@@ -90,10 +90,11 @@ Right-click a playlist in the sidebar for **Play Playlist**, **Shuffle Playlist*
 
 ## Help
 
-| Action             | macOS  | Windows / Linux |
-| ------------------ | ------ | --------------- |
-| Keyboard Shortcuts | **⌘/** | **Ctrl+/**      |
-| Command menu       | **⌘K** | **Ctrl+K**      |
-| Close a dialog     | **⎋**  | **Esc**         |
+| Action                                            | macOS  | Windows / Linux |
+| ------------------------------------------------- | ------ | --------------- |
+| Keyboard Shortcuts                                | **⌘/** | **Ctrl+/**      |
+| Command menu                                      | **⌘K** | **Ctrl+K**      |
+| Close a dialog                                    | **⎋**  | **Esc**         |
+| Save Song Info, or close Settings, from any field | **⌘↩** | **Ctrl+Enter**  |
 
 In the Keyboard Shortcuts window, **Press a Shortcut…** shows what a key does instead of doing it. **⎋** (**Esc**) or **Stop** ends it, and it ends by itself after 30 seconds without a key.

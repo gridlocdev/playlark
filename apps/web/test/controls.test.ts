@@ -1,7 +1,7 @@
 // Keeps docs/controls.md in step with the command catalog.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formatSequence } from '@playlark/ui';
+import { formatSequence, submitKeyLabel } from '@playlark/ui';
 import { makeApp } from './helpers.ts';
 
 const doc = readFileSync(new URL('../../../docs/controls.md', import.meta.url), 'utf8');
@@ -23,7 +23,7 @@ function rows(): { label: string; mac: string[]; other: string[] }[] {
 }
 
 /** Keys in the doc that aren't catalog shortcuts on purpose (mouse clicks, keys inside a dialog). */
-const NOT_COMMANDS = new Set<string>([]);
+const NOT_COMMANDS = new Set<string>([submitKeyLabel(true), submitKeyLabel(false)]);
 
 describe('docs/controls.md', () => {
   for (const mac of [true, false]) {

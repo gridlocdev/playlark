@@ -1,5 +1,5 @@
 /** What the Keyboard Shortcuts window lists (PRD §12): every command with a key, plus keys that aren't commands. */
-import { COMMAND_GROUPS, type CommandCatalog, type CommandGroup } from '@playlark/ui';
+import { COMMAND_GROUPS, submitKeyLabel, type CommandCatalog, type CommandGroup } from '@playlark/ui';
 
 export interface ShortcutLine {
   readonly title: string;
@@ -33,6 +33,7 @@ function extras(mac: boolean): Partial<Record<CommandGroup, ShortcutLine[]>> {
         title: 'Next / previous command in the command menu',
         keys: mac ? [['↓'], ['↑'], ['⇥'], ['⇧⇥']] : [['Down'], ['Up'], ['Tab'], ['Shift+Tab']],
       },
+      { title: 'Save Song Info, or close Settings, from any field', keys: [[submitKeyLabel(mac)]] },
       { title: 'Close a window or menu', keys: [[mac ? '⎋' : 'Esc']] },
     ],
   };
