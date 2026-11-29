@@ -22,8 +22,10 @@ import {
   runCommand,
   seedMix,
   songs,
+  statusBar,
   test,
   titles,
+  viewTitle,
   waitForApp,
   watchErrors,
 } from './fixtures.ts';
@@ -188,6 +190,78 @@ test.describe('Desktop app', () => {
     }
   });
 
+  test('the native menu runs the app’s commands, the page gets only its bridge, and a quit keeps a favourite made just before', async () => {
+    const temp = realpathSync(mkdtempSync(path.join(tmpdir(), 'playlark-e2e-')));
+    const env = {
+      ...process.env,
+      PLAYLARK_HEADLESS: '1',
+      PLAYLARK_USER_DATA: path.join(temp, 'profile'),
+      PLAYLARK_MUSIC: DATA,
+    };
+    let app = await electron.launch({ cwd: DESKTOP, args: ['out/main.js'], env });
+    let pid = app.process().pid!;
+    try {
+      let window = await app.firstWindow();
+      const errors = watchErrors(window);
+      await waitForApp(window);
+
+      // The menu bar is built from the app's commands, and its items run them in the page.
+      const menus = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()!.items.map((i) => i.label));
+      expect(menus).toEqual(expect.arrayContaining(['File', 'Edit', 'View']));
+      await app.evaluate(({ Menu }) => {
+        const find = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
+          for (const item of items) {
+            if (item.label === 'Albums') return item;
+            const inner = item.submenu && find(item.submenu.items);
+            if (inner) return inner;
+          }
+          return undefined;
+        };
+        find(Menu.getApplicationMenu()!.items)!.click();
+      });
+      await expect(viewTitle(window)).toHaveText('Albums');
+
+      // The page has the bridge's functions and plain values, and nothing of Node or Electron.
+      const page = await window.evaluate(() => {
+        const g = globalThis as unknown as Record<string, unknown>;
+        const leaves: string[] = [];
+        const walk = (o: Record<string, unknown>, at: string) => {
+          for (const [k, v] of Object.entries(o)) {
+            if (v && typeof v === 'object') walk(v as Record<string, unknown>, `${at}${k}.`);
+            else leaves.push(`${at}${k}:${typeof v}`);
+          }
+        };
+        walk(g.playlarkNative as Record<string, unknown>, '');
+        return { leaves, node: ['require', 'process', 'module', 'ipcRenderer'].filter((n) => n in g) };
+      });
+      expect(page.leaves.filter((l) => !/:(function|string)$/.test(l))).toEqual([]);
+      expect(page.leaves).toEqual(expect.arrayContaining(['setMenu:function', 'index.saveStats:function']));
+      expect(page.node).toEqual([]);
+
+      // Favourite a song and quit at once, before the timed save: the quit still writes it.
+      await window.keyboard.press('ControlOrMeta+Digit1');
+      await songs(window).locator('tbody tr[role="row"]').first().click();
+      await window.keyboard.press('ControlOrMeta+Alt+KeyF');
+      await expect(
+        songs(window).locator('tbody tr[role="row"]').first().getByRole('button', { name: 'Favourite' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(errors).toEqual([]);
+      await closeApp(app);
+
+      app = await electron.launch({ cwd: DESKTOP, args: ['out/main.js'], env });
+      pid = app.process().pid!;
+      window = await app.firstWindow();
+      await waitForApp(window);
+      await expect(
+        songs(window).locator('tbody tr[role="row"]').first().getByRole('button', { name: 'Favourite' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await closeApp(app);
+    } finally {
+      if (alive(pid)) await closeApp(app);
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+
   for (const [kind, crash] of [
     ['an uncaught exception', 'throw'],
     ['an unhandled rejection', 'reject'],
@@ -265,7 +339,7 @@ test.describe('Editing playlists', () => {
       await songs(window)
         .getByRole('row', { name: /Night Bus/ })
         .dragTo(sidebar.getByRole('button', { name: 'Road Trip' }));
-      await expect(window.locator('.pl-status')).toContainText('Added 1 song to Road Trip.');
+      await expect(statusBar(window)).toContainText('Added 1 song to Road Trip.');
       await expect
         .poll(() => entries('Road Trip.m3u8'))
         .toEqual([
@@ -290,11 +364,11 @@ test.describe('Editing playlists', () => {
         .getByRole('menu', { name: 'Playlist' })
         .getByRole('menuitem', { name: 'Delete Playlist' })
         .click();
-      await expect(window.locator('.pl-status')).toContainText('Deleted Road Trip.');
+      await expect(statusBar(window)).toContainText('Deleted Road Trip.');
       await expect.poll(() => existsSync(file('Road Trip.m3u8'))).toBe(false);
       const trash = readdirSync(path.join(profile, 'trash'));
       expect(existsSync(path.join(profile, 'trash', trash[0]!, 'Playlists', 'Road Trip.m3u8'))).toBe(true);
-      await window.locator('.pl-status').getByRole('button', { name: 'Undo' }).click();
+      await statusBar(window).getByRole('button', { name: 'Undo' }).click();
       await expect.poll(() => existsSync(file('Road Trip.m3u8'))).toBe(true);
       await expect(sidebar.getByRole('button')).toHaveText(['Mix', 'Road Trip']);
 
@@ -353,7 +427,7 @@ test.describe('Editing tags', () => {
       expect(readFileSync(trashed).equals(original)).toBe(true);
 
       await window.keyboard.press('ControlOrMeta+KeyZ');
-      await expect(window.locator('.pl-status')).toContainText('Undo Edit Tags');
+      await expect(statusBar(window)).toContainText('Undo Edit Tags');
       await expect(songs(window).getByRole('row', { name: /Salt Air/ })).toBeVisible();
       await expect(songs(window).getByRole('row', { name: /Sea Salt/ })).toHaveCount(0);
       expect(errors).toEqual([]);

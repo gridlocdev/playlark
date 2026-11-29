@@ -14,6 +14,11 @@ contextBridge.exposeInMainWorld('playlarkNative', {
   onCommand: (fn: (id: string) => void) => ipcRenderer.on('playlark:command', (_e, id: string) => fn(id)),
   onFullScreen: (fn: (full: boolean) => void) =>
     ipcRenderer.on('playlark:full-screen', (_e, full: boolean) => fn(full)),
+  // The window is closing: the page saves what it holds, then says so, and the window goes.
+  onClosing: (fn: () => Promise<void>) =>
+    ipcRenderer.on('playlark:closing', () => {
+      void fn().finally(() => ipcRenderer.send('playlark:close-ready'));
+    }),
   folder: {
     current: () => ipcRenderer.invoke('playlark:current-folder'),
     choose: () => ipcRenderer.invoke('playlark:choose-folder'),

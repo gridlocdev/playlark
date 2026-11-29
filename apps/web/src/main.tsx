@@ -171,6 +171,9 @@ async function start(): Promise<void> {
     const html = document.documentElement.classList;
     html.toggle('pl-unified', native.chrome === 'unified');
     native.onFullScreen((full) => html.toggle('pl-fullscreen', full));
+    native.onClosing(async () => {
+      await Promise.allSettled([app.keepQueue(), app.stats.flush()]);
+    });
     native.onCommand((id) => {
       // Menu accelerators reach the app before the page; in a text field the field keeps its own keys.
       const inText = !!document.activeElement?.closest('input:not([type=range]), textarea, select');

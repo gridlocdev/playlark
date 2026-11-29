@@ -19,6 +19,8 @@ export interface PlaylarkNative {
   onCommand(fn: (id: string) => void): void;
   /** The window entered or left full screen. */
   onFullScreen(fn: (full: boolean) => void): void;
+  /** The window is closing: it waits for `fn`'s saves before it goes. */
+  onClosing(fn: () => Promise<void>): void;
   readonly folder: {
     /** The folder open now, the missing one, or null when none was chosen. */
     current(): Promise<NativeFolder | null>;

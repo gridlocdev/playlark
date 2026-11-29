@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Quitting the desktop app right after favouriting a song or changing the queue keeps the change. The window now waits for the app's last saves, for up to 2 seconds, before it closes.
 - ⌘↩ (Ctrl+Enter) saves Song Info, or closes Settings, from any field in it. It does what a click on **Save** does: nothing while Save is greyed out, and a wrong track number is named instead of saved. It never answers a question that writes over something, such as **Keep Mine** for a playlist changed elsewhere.
 - Shift+F10 or the Menu key opens the song list's menu for the selected songs, under the cursor row.
 - Firefox and Safari open a music folder in the browser build too, through the browser's folder picker.

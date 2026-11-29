@@ -26,6 +26,8 @@ export const Channels = {
   renamePlaylist: 'playlark:rename-playlist',
   trashPlaylist: 'playlark:trash-playlist',
   writeTags: 'playlark:write-tags',
+  closing: 'playlark:closing',
+  closeReady: 'playlark:close-ready',
 } as const;
 
 /** One item of the menu bar the page sends, as `NativeMenuItem` in @playlark/ui. */

@@ -346,6 +346,7 @@ Every command is in the command catalog and reachable from ⌘K; the native menu
 - One window, standard house rules: sandboxed renderer, context isolation, the `playlarkNative` bridge as the only native access, confined to the music folder; native menu from the catalog; unified toolbar.
 - Song audio and covers reach the renderer through the app's own protocol, at `app://playlark/media/<path>`, with range support, confined to the music folder and the covers folder, not through IPC.
 - Closing the window quits the app (no background playback with no window in 1.0).
+- Before the window closes it asks the page to save what it holds (the queue, favourites and play counts) and waits for the page's answer, for up to 2 seconds, so a change made just before quitting is kept.
 
 ### §16.2 The folder
 

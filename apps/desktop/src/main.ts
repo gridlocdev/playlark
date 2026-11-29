@@ -53,6 +53,9 @@ import {
 import { loadSettingsText, saveSettingsText, themeSourceOf } from './settingsFile.ts';
 import { loadSavedWindow, placeWindow, saveWindow, saveWindowSync, type SavedWindow } from './windowState.ts';
 
+/** How long a closing window waits for the page to finish its last saves. */
+const CLOSE_WAIT_MS = 2_000;
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(here, 'web');
 const DEFAULT_SIZE = { width: 1100, height: 720 };
@@ -190,7 +193,29 @@ function createWindow(): BrowserWindow {
   for (const ev of ['move', 'resize', 'maximize', 'unmaximize'] as const) w.on(ev as 'move', placeChanged);
   w.on('enter-full-screen', () => w.webContents.send(Channels.fullScreen, true));
   w.on('leave-full-screen', () => w.webContents.send(Channels.fullScreen, false));
-  w.on('close', () => {
+  // PRD §16.1: the window waits for the page's last saves (the queue, favourites and play counts): it asks the page, and
+  // closes when the page answers, or after CLOSE_WAIT_MS when the page can't.
+  let closeAcked = false;
+  let asked = false;
+  w.on('close', (e) => {
+    if (!closeAcked && !w.webContents.isCrashed()) {
+      e.preventDefault();
+      if (asked) return;
+      asked = true;
+      const done = () => {
+        clearTimeout(timer);
+        ipcMain.removeListener(Channels.closeReady, onReady);
+        closeAcked = true;
+        if (!w.isDestroyed()) w.close();
+      };
+      const onReady = (ev: Electron.IpcMainEvent) => {
+        if (ev.sender === w.webContents) done();
+      };
+      const timer = setTimeout(done, CLOSE_WAIT_MS);
+      ipcMain.on(Channels.closeReady, onReady);
+      w.webContents.send(Channels.closing);
+      return;
+    }
     if (placeTimer) clearTimeout(placeTimer);
     rememberWindow(w, true);
   });
