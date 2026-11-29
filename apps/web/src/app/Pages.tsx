@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { fold, type Album, type Artist, type Folder, type Song } from '@playlark/core';
 import { formatCount, formatTime, Icon, type CommandCatalog } from '@playlark/ui';
 import { AlbumGrid, AlbumShelf, ArtistList, Cover, albumCount, roving, wrapKeys } from './Browse.tsx';
@@ -117,7 +118,7 @@ export function CurrentView({
   }
 }
 
-export function Gone({ text }: { readonly text: string }) {
+export function Gone({ text }: { readonly text: ComponentChildren }) {
   return (
     <div class="pl-empty">
       <p>{text}</p>
@@ -198,9 +199,14 @@ function PlaylistPage({ app, path }: { readonly app: AppController; readonly pat
       {loaded && songs.length === 0 ? (
         <Gone
           text={
-            editable
-              ? "This playlist is empty. Use Add to Playlist… in a song's menu, or drag songs onto it in the sidebar."
-              : 'This playlist is empty.'
+            editable ? (
+              <>
+                This playlist is empty. Use Add to Playlist… in a song's menu
+                <span class="pl-wide-only">, or drag songs onto it in the sidebar</span>.
+              </>
+            ) : (
+              'This playlist is empty.'
+            )
           }
         />
       ) : (

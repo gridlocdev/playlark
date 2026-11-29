@@ -94,6 +94,12 @@ test.describe('The phone layout', () => {
     const head = page.locator('.pl-page-head');
     await expect(head.getByRole('button', { name: 'Shuffle' })).toBeVisible();
     expect(await spilled(head)).toEqual([]);
+
+    // An empty playlist's hint names only what a phone has: no sidebar.
+    await runCommand(page, 'New Playlist');
+    const hint = page.locator('.pl-empty');
+    await expect(hint).toContainText('Add to Playlist…');
+    await expect(hint).not.toContainText('sidebar', { useInnerText: true });
     expect(errors).toEqual([]);
   });
 });

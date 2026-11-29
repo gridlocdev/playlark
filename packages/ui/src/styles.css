@@ -241,7 +241,7 @@ kbd {
   cursor: pointer;
   font-weight: 500;
 }
-.pl-button:hover {
+.pl-button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--pl-raised) 92%, var(--pl-text));
 }
 .pl-button-primary {
@@ -249,8 +249,12 @@ kbd {
   background: var(--pl-accent);
   color: var(--pl-accent-text);
 }
-.pl-button-primary:hover {
+.pl-button-primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--pl-accent) 88%, #000);
+}
+.pl-button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .pl-button-danger {
   border-color: var(--pl-danger);

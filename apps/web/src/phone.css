@@ -16,6 +16,10 @@
   .pl-phone-only {
     display: inline-grid;
   }
+  /* Text about the sidebar, which the phone layout doesn't have. */
+  .pl-wide-only {
+    display: none;
+  }
   .pl-app {
     height: 100dvh;
   }
