@@ -50,7 +50,7 @@ export function QueuePanel({
   const nowRow = (path: string) => {
     const s = byPath.get(path);
     return (
-      <div class="pl-queue-row pl-playing">
+      <div class="pl-queue-row pl-playing" role="group" aria-labelledby="pl-queue-now">
         <span class="pl-queue-title">{s?.title ?? path}</span>
         <span class="pl-queue-artist">{s?.artist ?? ''}</span>
         <span class="pl-queue-time">{s ? formatTime(s.duration) : ''}</span>
@@ -75,7 +75,7 @@ export function QueuePanel({
         <p class="pl-queue-empty">Nothing is playing. Double-click a song to play the list from there.</p>
       ) : (
         <>
-          <h3>Now Playing</h3>
+          <h3 id="pl-queue-now">Now Playing</h3>
           {nowRow(now)}
           <div class="pl-queue-head">
             <h3>Up Next</h3>

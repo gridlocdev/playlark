@@ -23,11 +23,8 @@ test.describe('Editing tags', () => {
     // No cover, so nothing to remove.
     await expect(dialog.getByRole('button', { name: 'Remove' })).toBeDisabled();
     // The path wraps only after a "/": each folder and file name is one piece.
-    await expect(dialog.locator('.pl-path-part')).toHaveText([
-      'Northwind Quartet/',
-      'Harbour Lights/',
-      '02 Salt Air.flac',
-    ]);
+    for (const part of ['Northwind Quartet/', 'Harbour Lights/', '02 Salt Air.flac'])
+      await expect(dialog.getByText(part, { exact: true })).toBeVisible();
     await title.fill('Sea Salt');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();

@@ -189,8 +189,10 @@ function PlaylistPage({ app, path }: { readonly app: AppController; readonly pat
     <div class="pl-page">
       <header class="pl-page-head pl-page-head-plain">
         <div class="pl-page-text">
-          <h2>{name}</h2>
-          <p class="pl-page-facts">{loaded ? playlistFacts(songs) : 'Reading…'}</p>
+          <h2 aria-describedby="pl-page-facts">{name}</h2>
+          <p class="pl-page-facts" id="pl-page-facts">
+            {loaded ? playlistFacts(songs) : 'Reading…'}
+          </p>
           <div class="pl-page-actions">
             <PlayButtons app={app} name={name} songs={() => app.rows.peek()} />
           </div>
@@ -245,7 +247,7 @@ function AlbumPage({ app, album }: { readonly app: AppController; readonly album
       <header class="pl-page-head">
         <Cover app={app} cover={album.cover} large />
         <div class="pl-page-text">
-          <h2>{album.title}</h2>
+          <h2 aria-describedby="pl-page-facts">{album.title}</h2>
           {artistKey ? (
             <button
               type="button"
@@ -257,7 +259,9 @@ function AlbumPage({ app, album }: { readonly app: AppController; readonly album
           ) : (
             <p class="pl-page-artist">{album.artist}</p>
           )}
-          <p class="pl-page-facts">{facts.join(' · ')}</p>
+          <p class="pl-page-facts" id="pl-page-facts">
+            {facts.join(' · ')}
+          </p>
           <div class="pl-page-actions">
             <PlayButtons app={app} name={album.title} songs={() => album.songs} />
           </div>
@@ -280,8 +284,10 @@ function ArtistPage({ app, artist }: { readonly app: AppController; readonly art
     <div class="pl-page pl-page-scroll">
       <header class="pl-page-head pl-page-head-plain">
         <div class="pl-page-text">
-          <h2>{artist.name}</h2>
-          <p class="pl-page-facts">{albumCount(artist.albums.length)}</p>
+          <h2 aria-describedby="pl-page-facts">{artist.name}</h2>
+          <p class="pl-page-facts" id="pl-page-facts">
+            {albumCount(artist.albums.length)}
+          </p>
           <div class="pl-page-actions">
             <PlayButtons app={app} name={artist.name} songs={() => app.rows.peek()} />
           </div>
@@ -439,8 +445,10 @@ function CollectionPage({ app, kind }: { readonly app: AppController; readonly k
     <div class="pl-page">
       <header class="pl-page-head pl-page-head-plain">
         <div class="pl-page-text">
-          <h2>{title}</h2>
-          <p class="pl-page-facts">{songCount(songs.length)}</p>
+          <h2 aria-describedby="pl-page-facts">{title}</h2>
+          <p class="pl-page-facts" id="pl-page-facts">
+            {songCount(songs.length)}
+          </p>
           <div class="pl-page-actions">
             <PlayButtons app={app} name={title} songs={() => app.rows.peek()} />
           </div>

@@ -17,7 +17,9 @@ test.beforeEach(({ seed }) => seed('basic'));
 
 const queuePanel = (page: Page) => page.getByRole('complementary', { name: 'Queue' });
 const upNext = (page: Page) => queuePanel(page).getByRole('listbox', { name: 'Up Next' });
-const upNextTitles = (page: Page) => upNext(page).locator('.pl-queue-title').allInnerTexts();
+/** Each Up Next entry's title: the first line of its text (title, artist, time). */
+const upNextTitles = async (page: Page) =>
+  (await upNext(page).getByRole('option').allInnerTexts()).map((t) => t.split('\n')[0]!.trim());
 
 /** Plays the list from `title`, pauses at once so the 2 s songs stay put, and shows the queue. */
 async function playPaused(page: Page, title: string): Promise<void> {
@@ -108,7 +110,9 @@ test.describe('Shuffle and loop', () => {
     await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
     await bar.getByRole('button', { name: 'Pause' }).click();
     await runCommand(page, 'Show Queue');
-    const playing = await queuePanel(page).locator('.pl-playing .pl-queue-title').innerText();
+    const playing = (await queuePanel(page).getByRole('group', { name: 'Now Playing' }).innerText())
+      .split('\n')[0]!
+      .trim();
     const rest = await upNextTitles(page);
     expect([playing, ...rest].sort()).toEqual(['Lantern Walk', 'Morning Tide', 'Salt Air']);
     await page.keyboard.press('ControlOrMeta+KeyS');

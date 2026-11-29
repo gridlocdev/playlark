@@ -1,5 +1,5 @@
 // Keyboard focus: the app draws every focus mark from one token, and the mark follows the app's own state.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, openApp, runCommand, songs, test, watchErrors } from './fixtures.ts';
 
 test.beforeEach(({ seed }) => seed('basic'));
@@ -28,12 +28,16 @@ function focusMark(page: Page): Promise<string> {
     const own = getComputedStyle(el);
     if (ringed(own)) return 'outline';
     if (own.outlineStyle !== 'none') return `browser outline (${own.outlineStyle} ${own.outlineColor})`;
-    const cover = el.querySelector('.pl-cover');
+    // An album card rings its cover, the one part of the card hidden from screen readers.
+    const cover = el.querySelector(':scope > [aria-hidden="true"]');
     if (cover && ringed(getComputedStyle(cover))) return 'cover';
-    const box = el.closest('.pl-search');
+    // The search field's box is its label.
+    const box = el.closest('label');
     if (box && getComputedStyle(box).borderColor === focus) return 'field';
-    if (el.closest('.pl-palette') && own.boxShadow.includes(focus)) return 'field';
-    const cursor = el.querySelector('.pl-cursor');
+    if (el.closest('[role="dialog"]') && own.boxShadow.includes(focus)) return 'field';
+    // A list's cursor row is the one its aria-activedescendant names.
+    const id = el.getAttribute('aria-activedescendant');
+    const cursor = id ? document.getElementById(id) : null;
     const marked = cursor?.matches('tr') ? cursor.querySelector('td') : cursor;
     const shadow = marked ? getComputedStyle(marked).boxShadow : '';
     if (shadow.includes(focus) || shadow.includes(onAccent)) return 'row';
@@ -61,6 +65,18 @@ async function tabAround(page: Page): Promise<Map<string, string>> {
 }
 
 const ALLOWED = new Set(['outline', 'cover', 'field', 'row']);
+
+/** The row a list's cursor is on: the one its aria-activedescendant names. */
+async function cursorRow(list: Locator): Promise<Locator> {
+  const id = await list.getAttribute('aria-activedescendant');
+  expect(id, 'the list names its cursor row').toBeTruthy();
+  return list.page().locator(`[id="${id}"]`);
+}
+
+/** The list's cursor is on `row`. */
+async function expectCursorOn(list: Locator, row: Locator): Promise<void> {
+  await expect(list).toHaveAttribute('aria-activedescendant', (await row.getAttribute('id'))!);
+}
 
 test.describe('Keyboard focus', () => {
   for (const scheme of ['light', 'dark'] as const) {
@@ -126,15 +142,11 @@ test.describe('Keyboard focus', () => {
     await expect(list).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
-    await expect(list.locator('tr.pl-cursor')).toHaveCount(1);
-    const id = await rows.nth(2).getAttribute('id');
-    await expect(rows.nth(2)).toHaveClass(/pl-cursor/);
-    await expect(list).toHaveAttribute('aria-activedescendant', id!);
+    await expectCursorOn(list, rows.nth(2));
     expect(await focusMark(page)).toBe('row');
     // With several rows selected, the ring stays on the one the keys move from.
     await page.keyboard.press('Shift+ArrowUp');
-    await expect(rows.nth(1)).toHaveClass(/pl-cursor/);
-    await expect(rows.nth(2)).not.toHaveClass(/pl-cursor/);
+    await expectCursorOn(list, rows.nth(1));
     expect(errors).toEqual([]);
   });
 
@@ -152,7 +164,7 @@ test.describe('Keyboard focus', () => {
       await expect(menu).toBeVisible();
       await expect(menu.getByRole('menuitem').first()).toBeFocused();
       // The menu opens under the cursor row.
-      const row = await list.locator('tr.pl-cursor').boundingBox();
+      const row = await (await cursorRow(list)).boundingBox();
       const box = await menu.boundingBox();
       expect(Math.abs(box!.y - (row!.y + row!.height))).toBeLessThan(2);
       await page.keyboard.press('Escape');
@@ -175,12 +187,12 @@ test.describe('Keyboard focus', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(list).toBeFocused();
-    await expect(rows.nth(1)).toHaveClass(/pl-cursor/);
+    await expectCursorOn(list, rows.nth(1));
     await runCommand(page, 'Song Info');
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(list).toBeFocused();
-    await expect(rows.nth(1)).toHaveClass(/pl-cursor/);
+    await expectCursorOn(list, rows.nth(1));
     expect(await focusMark(page)).toBe('row');
 
     // An album cover: Keyboard Shortcuts, then Escape.

@@ -158,7 +158,9 @@ test.describe('Desktop app', () => {
       await songs(window)
         .getByRole('row', { name: /Framed/ })
         .dblclick();
-      const cover = nowPlaying(window).locator('.pl-now-cover img');
+      const cover = nowPlaying(window)
+        .getByRole('button', { name: /^Go to / })
+        .locator('img');
       await expect(cover).toHaveAttribute('src', /^app:\/\/playlark\/cover\/[0-9a-f]{64}$/);
       await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(8);
       expect(errors).toEqual([]);
@@ -352,10 +354,10 @@ test.describe('Editing playlists', () => {
       const list = window.getByRole('grid', { name: 'Road Trip' });
       await list.getByRole('row', { name: /Salt Air/ }).click();
       await window.keyboard.press('Delete');
-      await expect(list.locator('tbody tr td.pl-col-title')).toHaveText(['Night Bus']);
+      await expect(list.getByRole('rowheader')).toHaveText(['Night Bus']);
       await expect.poll(() => entries('Road Trip.m3u8')).toHaveLength(1);
       await window.keyboard.press('ControlOrMeta+KeyZ');
-      await expect(list.locator('tbody tr td.pl-col-title')).toHaveText(['Salt Air', 'Night Bus']);
+      await expect(list.getByRole('rowheader')).toHaveText(['Salt Air', 'Night Bus']);
       await expect.poll(() => entries('Road Trip.m3u8')).toHaveLength(2);
 
       // Delete Playlist from its right-click menu: to the trash in the data folder, and Undo brings it back.

@@ -28,7 +28,13 @@ export const statusBar = (page: Page) => page.getByRole('contentinfo');
 /** The current view's title, above the list. */
 export const viewTitle = (page: Page) => page.getByRole('heading', { level: 1 });
 
-export const titles = (page: Page) => songs(page).locator('tbody tr td.pl-col-title').allInnerTexts();
+export const titles = (page: Page) => songs(page).getByRole('rowheader').allInnerTexts();
+
+/** An album, artist, playlist or search page's heading; its facts line ("2 songs") is its description. */
+export const pageHeading = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 });
+
+/** Songs the app couldn't read: their row's tooltip says why. */
+export const unreadable = (page: Page) => songs(page).getByTitle(/^Can’t read this file/);
 
 /**
  * Open the app the way a user does, and wait until the scan has listed the songs. The page loads before the app

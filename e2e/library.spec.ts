@@ -9,6 +9,7 @@ import {
   statusBar,
   test,
   titles,
+  unreadable,
   watchErrors,
 } from './fixtures.ts';
 
@@ -116,7 +117,7 @@ test.describe('Playing songs', () => {
   test('every format plays: MP3, FLAC, M4A, Ogg Vorbis, Opus and WAV', async ({ page }) => {
     const errors = watchErrors(page);
     await openApp(page);
-    await expect(songs(page).locator('.pl-unreadable')).toHaveCount(0);
+    await expect(unreadable(page)).toHaveCount(0);
     const bar = nowPlaying(page);
     for (const title of ORDER) {
       await songs(page)

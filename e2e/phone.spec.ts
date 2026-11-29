@@ -88,16 +88,19 @@ test.describe('The phone layout', () => {
     const tabs = page.getByRole('navigation', { name: 'Tabs' });
     await tabs.getByRole('button', { name: 'Albums' }).tap();
     const grid = page.getByRole('region', { name: 'Albums' });
-    const first = await grid.locator('.pl-card-row').first().locator('.pl-card').count();
-    expect(first).toBe(2);
+    // Two covers side by side: the first row holds the cards level with the first.
+    const tops = await grid
+      .getByRole('button')
+      .evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().top));
+    expect(tops.filter((t) => Math.abs(t - tops[0]!) < 1)).toHaveLength(2);
     await grid.getByRole('button').first().tap();
-    const head = page.locator('.pl-page-head');
+    const head = page.getByRole('main').locator('header');
     await expect(head.getByRole('button', { name: 'Shuffle' })).toBeVisible();
     expect(await spilled(head)).toEqual([]);
 
     // An empty playlist's hint names only what a phone has: no sidebar.
     await runCommand(page, 'New Playlist');
-    const hint = page.locator('.pl-empty');
+    const hint = page.getByRole('main').getByText(/Add to Playlist…/);
     await expect(hint).toContainText('Add to Playlist…');
     await expect(hint).not.toContainText('sidebar', { useInnerText: true });
     expect(errors).toEqual([]);

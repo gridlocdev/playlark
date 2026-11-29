@@ -2,7 +2,17 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { DATA, expect, nowPlaying, openApp, songs, test, viewTitle, watchErrors } from './fixtures.ts';
+import {
+  DATA,
+  expect,
+  nowPlaying,
+  openApp,
+  pageHeading,
+  songs,
+  test,
+  viewTitle,
+  watchErrors,
+} from './fixtures.ts';
 
 test.beforeEach(({ seed }) => seed('basic'));
 
@@ -17,11 +27,11 @@ test.describe('Albums', () => {
     await expect(grid.getByRole('button', { name: /Harbour Lights/ })).toBeVisible();
     await grid.getByRole('button', { name: /Small Hours/ }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Small Hours' })).toBeVisible();
-    await expect(page.locator('.pl-page-facts')).toContainText('2 songs');
+    await expect(pageHeading(page)).toHaveAccessibleDescription(/2 songs/);
     // The folder's cover image shows on the page.
-    await expect(page.locator('.pl-page-head .pl-cover img')).toBeVisible();
+    await expect(page.getByRole('main').locator('header img')).toBeVisible();
     const list = page.getByRole('grid', { name: 'Small Hours' });
-    await expect(list.locator('.pl-disc')).toHaveText(['Disc 1', 'Disc 2']);
+    await expect(list.getByRole('row', { name: /^Disc \d+$/ })).toHaveText(['Disc 1', 'Disc 2']);
     await page.getByRole('button', { name: 'Play Small Hours' }).click();
     await expect(nowPlaying(page)).toContainText('Static Bloom');
     await expect(
@@ -163,7 +173,8 @@ test.describe('Long lists', () => {
     await page.goto('/');
     await expect(page.getByRole('contentinfo')).toContainText('1,507 songs', { timeout: 60_000 });
     await expect(songs(page)).toHaveAttribute('aria-rowcount', '1508');
-    expect(await songs(page).locator('tbody tr:not(.pl-spacer)').count()).toBeLessThan(80);
+    // The spacers above and below the drawn rows are hidden from the accessibility tree.
+    expect(await songs(page).getByRole('row').count()).toBeLessThan(80);
     await songs(page).focus();
     await page.keyboard.press('End');
     await expect(songs(page).locator('[aria-selected="true"]')).toContainText('untagged');

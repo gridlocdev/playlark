@@ -324,7 +324,8 @@ function SongRow(props: {
     >
       <td class="pl-col-mark">{props.playing && <PlayingMark moving={props.playing === 'playing'} />}</td>
       {props.columns.map((c) => (
-        <td key={c} class={`pl-col-${c}`}>
+        // The title names the row, for screen readers and for anything that reads the list by its rows.
+        <td key={c} class={`pl-col-${c}`} role={c === 'title' ? 'rowheader' : undefined}>
           {c === 'favourite'
             ? !missing && <Heart on={props.stats.favourite} onToggle={props.onFavourite} tabIndex={-1} />
             : cell(s, c, props.stats)}
