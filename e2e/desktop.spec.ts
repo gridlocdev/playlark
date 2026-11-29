@@ -297,6 +297,21 @@ test.describe('Editing playlists', () => {
       await window.locator('.pl-status').getByRole('button', { name: 'Undo' }).click();
       await expect.poll(() => existsSync(file('Road Trip.m3u8'))).toBe(true);
       await expect(sidebar.getByRole('button')).toHaveText(['Mix', 'Road Trip']);
+
+      // Changed elsewhere, then added to here: the app asks. ⌘↩ never picks Keep Mine, which writes over theirs.
+      const theirs = '#EXTM3U\n../Field Recordings/rain-on-tin.wav\n';
+      writeFileSync(file('Road Trip.m3u8'), theirs);
+      await window.getByRole('button', { name: 'Songs' }).click();
+      await songs(window)
+        .getByRole('row', { name: /Static Bloom/ })
+        .dragTo(sidebar.getByRole('button', { name: 'Road Trip' }));
+      const conflict = window.getByRole('dialog', { name: 'Road Trip changed somewhere else' });
+      await expect(conflict).toBeVisible();
+      await window.keyboard.press('ControlOrMeta+Enter');
+      await expect(conflict).toBeVisible();
+      expect(readFileSync(file('Road Trip.m3u8'), 'utf8')).toBe(theirs);
+      await conflict.getByRole('button', { name: 'Use Theirs' }).click();
+      await expect(conflict).toBeHidden();
       expect(errors).toEqual([]);
     } finally {
       await closeApp(app);

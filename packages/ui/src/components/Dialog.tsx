@@ -14,6 +14,10 @@ export function Dialog(props: {
   readonly class?: string;
   readonly children: ComponentChildren;
   readonly actions?: ComponentChildren;
+  /**
+   * What ⌘Enter does from any field: the main button's action. Never pass it for a choice that deletes, discards or
+   * writes over something (Keep Mine): there ⌘Enter does nothing, and the safe choice stays the default.
+   */
   readonly onSubmit?: () => void;
   /** Escape, when it means something other than a click outside (a new event's popover, §7.1). */
   readonly onEscape?: () => void;
