@@ -118,3 +118,38 @@ pub fn keep_awake(window: &tauri::WebviewWindow) -> tauri::Result<()> {
         }
     })
 }
+
+/// Puts the traffic lights at `x`, with `y` the height above their lower edge, as Tauri's `traffic_light_position` does
+/// when the window opens. AppKit moves them back to its own place whenever the window's title changes.
+pub fn place_lights(window: &tauri::WebviewWindow, (x, y): (f64, f64)) -> tauri::Result<()> {
+    use objc2_app_kit::{NSWindow, NSWindowButton};
+    let target = window.clone();
+    window.run_on_main_thread(move || {
+        let Ok(pointer) = target.ns_window() else { return };
+        // SAFETY: Tauri's window is an NSWindow that lives as long as `target`, and this is the main thread.
+        let native = unsafe { &*pointer.cast::<NSWindow>() };
+        // In full screen they are in the menu bar's strip, which AppKit lays out.
+        if target.is_fullscreen().unwrap_or(false) {
+            return;
+        }
+        let kinds =
+            [NSWindowButton::CloseButton, NSWindowButton::MiniaturizeButton, NSWindowButton::ZoomButton];
+        let buttons: Vec<_> = kinds.iter().filter_map(|kind| native.standardWindowButton(*kind)).collect();
+        let [close, minimize, ..] = buttons.as_slice() else { return };
+        // SAFETY: the buttons and the bar around them belong to the window above.
+        let bar = unsafe { close.superview().and_then(|view| view.superview()) };
+        let Some(bar) = bar else { return };
+        let mut frame = bar.frame();
+        frame.size.height = close.frame().size.height + y;
+        frame.origin.y = native.frame().size.height - frame.size.height;
+        bar.setFrame(frame);
+        let step = minimize.frame().origin.x - close.frame().origin.x;
+        let mut left = x;
+        for button in &buttons {
+            let mut origin = button.frame().origin;
+            origin.x = left;
+            button.setFrameOrigin(origin);
+            left += step;
+        }
+    })
+}

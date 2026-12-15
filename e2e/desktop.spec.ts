@@ -349,10 +349,15 @@ test.describe('Desktop app', () => {
         return { x: x + width / 2, y: y + height / 2 };
       }, selector);
     const toolbar = await place('.pl-toolbar');
-    const { lights } = await app.window();
-    expect(Math.abs(lights! - toolbar.y), 'the traffic lights are in the middle of it').toBeLessThanOrEqual(
-      1,
-    );
+    const offCentre = async () => Math.abs((await app.window()).lights! - toolbar.y);
+    expect(await offCentre(), 'the traffic lights are in the middle of it').toBeLessThanOrEqual(1);
+    // macOS puts them back in its own place when the title changes.
+    await app.playRow('Morning Tide');
+    await expect.poll(async () => (await app.window()).title).toContain('Morning Tide');
+    await expect.poll(offCentre).toBeLessThanOrEqual(1);
+    await mediaKey(app, 'pause');
+    await expect.poll(async () => (await app.window()).title).toBe('Playlark');
+    await expect.poll(offCentre).toBeLessThanOrEqual(1);
     // Real mouse events: the toolbar drags the window, and a field in it doesn't.
     await app.request('mouse', `${toolbar.x},${toolbar.y}`);
     await expect.poll(async () => (await app.log()).titleBar).toEqual(['drag']);

@@ -17,6 +17,9 @@ use crate::window_state::{Rect, SavedWindow, parse_saved_window, place_window};
 use crate::{Desktop, files, lock, media, open_link};
 
 const LABEL: &str = "main";
+/// Where the traffic lights go: their centre on the middle of the page's toolbar (`e2e/desktop.spec.ts` measures it).
+#[cfg(target_os = "macos")]
+const LIGHTS: (f64, f64) = (18.0, 28.0);
 const DEFAULT_SIZE: (f64, f64) = (1100.0, 720.0);
 const MIN_SIZE: (f64, f64) = (720.0, 420.0);
 /// How far Zoom In and Zoom Out go.
@@ -173,6 +176,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         })
         .on_document_title_changed(|window, title| {
             let _ = window.set_title(&title);
+            #[cfg(target_os = "macos")]
+            let _ = crate::mac::place_lights(&window, LIGHTS);
         })
         .on_page_load(move |window, load| {
             if load.event() == PageLoadEvent::Finished {
@@ -192,8 +197,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         builder = builder
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true)
-            // Puts the lights' centre on the middle of the page's toolbar (`e2e/desktop.spec.ts` measures it).
-            .traffic_light_position(LogicalPosition::new(18.0, 28.0))
+            .traffic_light_position(LogicalPosition::new(LIGHTS.0, LIGHTS.1))
             .accept_first_mouse(false);
     }
     let window = builder.build()?;
