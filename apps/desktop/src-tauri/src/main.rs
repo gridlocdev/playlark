@@ -535,6 +535,8 @@ fn main() {
                 && let Some(window) = window::main(app)
             {
                 destroy(&window);
+            } else {
+                window::load_again(webview);
             }
         });
     }

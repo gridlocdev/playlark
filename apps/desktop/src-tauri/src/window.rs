@@ -349,6 +349,20 @@ fn electron_zoom(data: &Path) -> Option<f64> {
     Some(1.2_f64.powf(level))
 }
 
+/// Loads the page again after its process ended. On a very busy Mac the process may not even start: a plain reload does
+/// nothing then, since no page was loaded yet, and the window, which waits for the page, would never show.
+#[cfg(target_os = "macos")]
+pub fn load_again(webview: &tauri::Webview) {
+    let webview = webview.clone();
+    std::thread::spawn(move || {
+        // Not at once, so a process that keeps ending doesn't keep the Mac busy.
+        std::thread::sleep(Duration::from_millis(500));
+        if let Err(e) = webview.navigate(media::page_url()) {
+            eprintln!("Could not load the page again: {e}");
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

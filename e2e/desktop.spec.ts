@@ -114,6 +114,25 @@ test.describe('Desktop app', () => {
     await expect.poll(ticks, { timeout: 15_000 }).toBeGreaterThan(20);
   });
 
+  // Only the Mac’s web view can be asked to end its process.
+  if (MAC)
+    test('the page comes back when its process ends', async ({ desktop }) => {
+      const app = desktop.launch();
+      await app.open();
+      await app.request('eval', 'globalThis.before = true');
+      await app.request('crash');
+      // A page that is gone doesn't answer, so each question has a time limit.
+      const back = () =>
+        Promise.race([
+          app.request('eval', "!('before' in globalThis) && document.querySelector('button') !== null"),
+          new Promise((resolve) => setTimeout(() => resolve('no answer'), 300)),
+        ]);
+      await expect.poll(back).toBe(true);
+      // The checks' helpers went with the old page.
+      await app.open();
+      await expect.poll(() => app.titles()).toHaveLength(7);
+    });
+
   test('plays every kind of file in the folder', async ({ desktop }) => {
     const app = desktop.launch();
     await app.open();
