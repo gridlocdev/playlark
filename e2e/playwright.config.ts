@@ -36,6 +36,8 @@ export default defineConfig({
         launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
       },
     },
+    // The engine of the Mac app (the system's web view) and of Safari.
+    { name: 'webkit', testIgnore: /desktop\.spec\.ts|cli\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
     { name: 'desktop', testMatch: /desktop\.spec\.ts/ },
   ],
   webServer: {

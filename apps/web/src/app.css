@@ -190,6 +190,7 @@
   table-layout: fixed;
   font-size: 13px;
   outline: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .pl-songs th {
@@ -411,6 +412,7 @@
   padding: 4px 6px;
   border-radius: var(--pl-radius);
   cursor: default;
+  -webkit-user-select: none;
   user-select: none;
 }
 .pl-queue-list .pl-queue-row:hover {

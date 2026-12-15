@@ -6,6 +6,8 @@
 - ⌘↩ (Ctrl+Enter) saves Song Info, or closes Settings, from any field in it. It does what a click on **Save** does: nothing while Save is greyed out, and a wrong track number is named instead of saved. It never answers a question that writes over something, such as **Keep Mine** for a playlist changed elsewhere.
 - Shift+F10 or the Menu key opens the song list's menu for the selected songs, under the cursor row.
 - Firefox and Safari open a music folder in the browser build too, through the browser's folder picker.
+- Safari: Tab stops on every button and menu, a clicked button has the keyboard, a tap plays a song on a phone, and Backspace never leaves the app.
+- Safari: M4A songs with no iTunes gapless data no longer lose up to 20 ms at the start, and mono MP3s no longer lose 12 ms.
 - **Press a Shortcut…** in the Keyboard Shortcuts window (⌘/) shows which command a key runs, without running it. Esc or **Stop** ends it, and it ends by itself after 30 seconds without a key.
 - Keyboard focus is drawn by the app in one ring, in light and dark. The song list rings the row the arrow keys move from, album covers, artists and subfolders are one Tab stop each with the arrow keys inside, and closing a dialog puts focus back on the song or album it was opened from, even when it was opened from ⌘K.
 - The desktop app turns off Electron's Node.js switches (`ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, `--inspect`) and loads only its own code.

@@ -14,6 +14,7 @@ import {
   browserSettings,
   fileSettings,
   listenForKeys,
+  makeControlsTabStops,
   connectServer,
   urlLibrary,
 } from '@playlark/ui';
@@ -148,6 +149,7 @@ async function start(): Promise<void> {
     native?.setAppearance(appearance);
   });
   const catalog = buildCommands(app);
+  makeControlsTabStops();
   render(<App app={app} catalog={catalog} />, root);
 
   effect(() => {

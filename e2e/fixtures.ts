@@ -2,13 +2,22 @@
 // so each test starts from known files. The page runs on the real clock: songs play in real time (2 s each).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test as base, type Page } from '@playwright/test';
 import { DATA, seedData } from './server.ts';
 
 export { expect };
 export { DATA, seedData } from './server.ts';
 
+/** Silences the page and keeps it off the system's Now Playing (see the file). */
+export const QUIET_PAGE = fileURLToPath(new URL('./quiet.js', import.meta.url));
+
 export const test = base.extend<{ seed: (fixture: string) => void }>({
+  // Headless Chromium is muted by itself. WebKit would play aloud.
+  context: async ({ context, browserName }, use) => {
+    if (browserName !== 'chromium') await context.addInitScript({ path: QUIET_PAGE });
+    await use(context);
+  },
   // eslint-disable-next-line no-empty-pattern -- Playwright reads fixture names from this pattern.
   seed: async ({}, use) => {
     await use(seedData);
@@ -55,12 +64,20 @@ export async function waitForApp(page: Page): Promise<void> {
 const EXPECTED: readonly { status: number; method: string; url: RegExp }[] = [];
 
 /**
+ * WebKit reports the save of the stats that a reload cuts off; Chromium drops it without a word. The page never asks
+ * another origin for anything, so nothing else says this.
+ */
+const CUT_OFF = /^\/127\.0\.0\.1:\d+\/api\/stats due to access control checks\.$/;
+
+/**
  * Collect what went wrong on the page: uncaught errors, console errors and failed requests. The browser's own
  * "Failed to load resource" line names no URL, so the request is reported instead, with its URL.
  */
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error) => {
+    if (!CUT_OFF.test(error.message)) errors.push(error.message);
+  });
   page.on('console', (message) => {
     if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
       errors.push(message.text());

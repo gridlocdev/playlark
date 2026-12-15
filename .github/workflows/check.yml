@@ -1,5 +1,5 @@
 # Every push and pull request: format, lint, types, unit tests and the build (`pnpm check`), then the browser
-# scenarios in headless Chromium. The desktop scenarios need Electron and run locally with `just e2e-desktop`.
+# scenarios in headless Chromium and WebKit. The desktop scenarios need Electron and run locally with `just e2e-desktop`.
 name: Check
 
 on:
@@ -22,8 +22,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm exec playwright test -c e2e/playwright.config.ts --project=web
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm exec playwright test -c e2e/playwright.config.ts --project=web --project=webkit
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

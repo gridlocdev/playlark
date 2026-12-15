@@ -25,13 +25,21 @@ describe('gapless trimming', () => {
   });
 
   it('cuts the encoder delay from the start and the rest from the end', () => {
-    const t = trimFor(88200 + 1105 + 700, 44100, song({ encoderDelay: 1105, encoderPadding: 700 }));
-    expect(t).toEqual({ start: 1105 / 44100, duration: 2 });
+    const m4a = song({ codec: 'aac', encoderDelay: 2112 });
+    expect(trimFor(88200 + 2112 + 700, 44100, m4a)).toEqual({ start: 2112 / 44100, duration: 2 });
+    // Core Audio has cut the decoder's 529 samples from a mono MP3, and nothing else.
+    const mp3 = song({ encoderDelay: 1105, encoderPadding: 700 });
+    expect(trimFor(88200 + 1105 + 700, 44100, mp3)).toEqual({ start: 576 / 44100, duration: 2 });
   });
 
-  it('scales the delay when the decoder resampled, and never cuts more than the extra', () => {
-    expect(trimFor(96000 + 2000, 48000, song({ encoderDelay: 1105 })).start).toBeCloseTo(1203 / 48000, 6);
-    expect(trimFor(88200 + 100, 44100, song({ encoderDelay: 1105 })).start).toBeCloseTo(100 / 44100, 9);
+  it('cuts only the end when the decoder cut the start', () => {
+    const m4a = song({ codec: 'aac', encoderDelay: 1024 });
+    expect(trimFor(88200 + 956, 44100, m4a)).toEqual({ start: 0, duration: 2 });
+    expect(trimFor(88200 + 1023, 44100, m4a).start).toBeCloseTo(1023 / 44100, 9);
+  });
+
+  it('scales the delay when the decoder resampled', () => {
+    expect(trimFor(96000 + 2000, 48000, song({ encoderDelay: 1105 })).start).toBeCloseTo(627 / 48000, 6);
   });
 
   it('plays the whole buffer when the file doesn’t say how long it is', () => {

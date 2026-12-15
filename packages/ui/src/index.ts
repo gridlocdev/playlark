@@ -43,6 +43,7 @@ export { after, debounce, every, wait } from './schedule.ts';
 export { Dialog } from './components/Dialog.tsx';
 export { focusables, trapIndex, trapTab } from './components/focusTrap.ts';
 export { Icon } from './components/Icon.tsx';
+export { makeControlsTabStops } from './components/tabStops.ts';
 export { ListPopup, listStep } from './components/ListPopup.tsx';
 export { PopupMenu } from './components/PopupMenu.tsx';
 export {

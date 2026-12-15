@@ -187,6 +187,12 @@ fixtures:
 e2e *args: build-web
     pnpm exec playwright test -c e2e/playwright.config.ts --project=web "$@"
 
+# The same scenarios on WebKit, the engine of Safari and of the desktop app on macOS and Linux.
+[group('quality')]
+[positional-arguments]
+e2e-webkit *args: build-web
+    pnpm exec playwright test -c e2e/playwright.config.ts --project=webkit "$@"
+
 # Drive the web client headless for a quick look: just drive "cmd:Show Queue" shot:queue (see e2e/drive.ts).
 [group('quality')]
 [positional-arguments]

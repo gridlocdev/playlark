@@ -8,15 +8,21 @@ export interface Trim {
   readonly duration: number;
 }
 
+/** An MP3 decoder's own delay in samples, which `encoderDelay` includes for MP3 (§4.3). */
+const MP3_DECODER_DELAY = 529;
+
 /**
  * Which part of the decoder's output is the song (§4.3, §8.3). When the output is longer than the song's real
  * length, the encoder delay is cut from the start and the rest from the end; when it already matches (the
  * decoder trimmed for us), nothing is cut. `frames` and `rate` are the decoded buffer's.
+ *
+ * Chromium always trims. Safari and the Mac app (Core Audio) trim some files: an M4A with only an edit list loses its
+ * delay but keeps its padding, and a mono or low-rate MP3 loses only the decoder's delay.
  */
 export function trimFor(
   frames: number,
   rate: number,
-  song: Pick<Song, 'duration' | 'sampleRate' | 'encoderDelay'>,
+  song: Pick<Song, 'duration' | 'sampleRate' | 'encoderDelay' | 'codec'>,
 ): Trim {
   const whole: Trim = { start: 0, duration: frames / rate };
   if (!(song.duration > 0) || !(rate > 0)) return whole;
@@ -25,8 +31,11 @@ export function trimFor(
   const extra = frames - real;
   if (extra <= 1) return whole;
   const scale = song.sampleRate > 0 ? rate / song.sampleRate : 1;
-  const delay = Math.round((song.encoderDelay ?? 0) * scale);
-  return { start: Math.min(delay, extra) / rate, duration: real / rate };
+  const encoder = (song.encoderDelay ?? 0) - (song.codec === 'mp3' ? MP3_DECODER_DELAY : 0);
+  const delay = Math.round(Math.max(0, encoder) * scale);
+  // Output that still had the delay would be at least that much longer, give or take rounding.
+  const start = extra + 1 < delay ? 0 : Math.min(delay, extra);
+  return { start: start / rate, duration: real / rate };
 }
 
 export type ReplayGainMode = 'off' | 'track' | 'album';

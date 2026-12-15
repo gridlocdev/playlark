@@ -37,6 +37,8 @@ test.describe('Gapless playback', () => {
     ['flac', 1e-4],
     // MP3 is lossy: the join is checked against the error the encoding leaves everywhere else.
     ['mp3', 0],
+    // AAC is furthest off at a file's own start and end: 0.005 here, where a slip of 10 samples makes 0.07.
+    ['m4a', 0.01],
   ] as const) {
     test(`two halves of one sine in ${ext.toUpperCase()} join on the exact sample`, async ({ page }) => {
       const errors = watchErrors(page);

@@ -115,3 +115,4 @@ gapless_pair() {
 gapless_pair wav -c:a pcm_s16le
 gapless_pair flac -c:a flac
 gapless_pair mp3 -c:a libmp3lame -b:a 192k -id3v2_version 4
+gapless_pair m4a -c:a aac -b:a 192k
