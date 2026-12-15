@@ -53,6 +53,7 @@ export {
   memoryLibrary,
   connectServer,
   rangeSource,
+  readInParts,
   SERVER_TIMEOUT_MS,
   type ServerConnection,
   urlLibrary,
@@ -65,6 +66,7 @@ export {
   type TagWriteResult,
   type TagWriter,
 } from './library/sources.ts';
+export { pageTagWriter, type SongReplacer, type SongReplaced } from './library/pageTagWriter.ts';
 export {
   bridgeIndexStore,
   browserIndexStore,

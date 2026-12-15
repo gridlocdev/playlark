@@ -1,0 +1,37 @@
+[package]
+name = "playlark"
+version = "1.0.0"
+description = "Playlark desktop app."
+license = "MIT"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+
+[dependencies]
+chrono = { version = "=0.4.46", default-features = false, features = ["clock"] }
+percent-encoding = "=2.3.2"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
+sha2 = "=0.11.3"
+tauri = { version = "=2.13.1", features = ["macos-private-api"] }
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-opener = "=2.7.3"
+tauri-plugin-single-instance = "=2.5.5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSButton", "NSControl", "NSEvent", "NSGraphicsContext", "NSView", "NSWindow", "NSResponder", "NSImage", "NSBitmapImageRep", "NSImageRep"] }
+objc2-foundation = { version = "0.3", features = ["NSData", "NSDictionary", "NSError", "NSGeometry", "NSString", "NSUserDefaults", "NSValue"] }
+objc2-web-kit = { version = "0.3", features = ["WKWebView", "WKSnapshotConfiguration"] }
+
+# Small and quick to start: one code unit, link-time optimisation, no symbols.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

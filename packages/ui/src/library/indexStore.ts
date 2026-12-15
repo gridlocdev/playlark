@@ -79,7 +79,7 @@ export function memoryIndexStore(): IndexStore & { readonly covers: Map<string, 
   };
 }
 
-/** What the desktop app's preload offers for the index (`playlarkNative.index`). */
+/** What the desktop app offers for the index (`playlarkNative.index`). */
 export interface IndexBridge {
   load(): Promise<string | null>;
   save(text: string): Promise<void>;

@@ -64,7 +64,7 @@ The queue, the song and the place in it, shuffle and loop are kept, and come bac
 
 ## Desktop app
 
-The Electron app for macOS, Windows and Linux, with the menu bar built from the same commands, and the folder kept between starts.
+The app for macOS, Windows and Linux, a small program around the system's web view, with the menu bar built from the same commands, and the folder kept between starts.
 
 ## Cover art
 

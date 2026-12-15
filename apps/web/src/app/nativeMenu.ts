@@ -25,7 +25,7 @@ const BREAKS = new Set([
 ]);
 
 /**
- * Cut, Copy and Paste are Electron roles, so text fields get real clipboard events. Select All is the catalog's
+ * Cut, Copy and Paste are the system's own items, so text fields get real clipboard events. Select All is the catalog's
  * command, which selects a text field's text or the view's songs.
  */
 const CLIPBOARD_ROLES: readonly NativeMenuItem[] = [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }];
@@ -66,7 +66,7 @@ export function nativeMenu(catalog: CommandCatalog): NativeMenuItem[] {
   }).filter((m) => 'submenu' in m && m.submenu && m.submenu.length > 0);
 }
 
-/** Sends the menu, skipping one identical to the last (Electron rebuilds the whole bar for each). */
+/** Sends the menu, skipping one identical to the last (the app rebuilds the whole bar for each). */
 export function menuSender(send: (menu: readonly NativeMenuItem[]) => void): {
   send(menu: readonly NativeMenuItem[]): boolean;
   forget(): void;

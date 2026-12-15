@@ -12,7 +12,8 @@ export default tseslint.config(
     ignores: [
       '**/dist/**',
       '.e2e-build/**',
-      '**/out/**',
+      'apps/desktop/src-tauri/target/**',
+      'apps/desktop/src-tauri/gen/**',
       '**/release/**',
       '**/.types/**',
       '**/.types-test/**',
@@ -35,7 +36,7 @@ export default tseslint.config(
   },
   {
     // Typed rules: every promise is handled, and a switch over a union names every case.
-    files: ['packages/*/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx,cts}'],
+    files: ['packages/*/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
@@ -47,18 +48,21 @@ export default tseslint.config(
     },
   },
   {
-    // Electron's sandboxed preload is CommonJS and may only require('electron'): require is the only way in.
-    files: ['apps/desktop/src/preload.cts'],
-    rules: {
-      '@typescript-eslint/no-require-imports': 'off',
-      '@typescript-eslint/consistent-type-imports': 'off',
-    },
-  },
-  {
-    // Runs in the page, before its own scripts.
-    files: ['e2e/quiet.js'],
+    // Run in the page, before its own scripts.
+    files: ['e2e/quiet.js', 'apps/desktop/src-tauri/src/*.js'],
     languageOptions: {
       globals: {
+        __HOST__: 'readonly',
+        Element: 'readonly',
+        HTMLInputElement: 'readonly',
+        TextEncoder: 'readonly',
+        addEventListener: 'readonly',
+        clearTimeout: 'readonly',
+        console: 'readonly',
+        getComputedStyle: 'readonly',
+        getSelection: 'readonly',
+        performance: 'readonly',
+        setTimeout: 'readonly',
         AudioContext: 'readonly',
         BaseAudioContext: 'readonly',
         HTMLMediaElement: 'readonly',
@@ -69,10 +73,10 @@ export default tseslint.config(
   {
     // Build scripts run in Node.
     files: ['**/scripts/**/*.mjs', 'apps/cli/bin/*.mjs'],
-    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
+    languageOptions: { globals: { URL: 'readonly', console: 'readonly', process: 'readonly' } },
   },
   {
-    // The engine must stay portable: browser, worker, Node, Electron renderer. Its tests run in Node.
+    // The engine must stay portable: browser, worker, Node, the desktop app's web view. Its tests run in Node.
     files: ['packages/core/src/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', 'window', 'document', 'navigator', 'localStorage', 'process'],

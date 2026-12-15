@@ -15,6 +15,7 @@ import {
   fileSettings,
   listenForKeys,
   makeControlsTabStops,
+  pageTagWriter,
   connectServer,
   urlLibrary,
 } from '@playlark/ui';
@@ -39,17 +40,17 @@ const CHECK_PLAYLISTS_MS = 15_000;
 const root = document.getElementById('app')!;
 const native = nativeBridge();
 
-/** The desktop app's folder: listed over the bridge, read from `app://playlark/media/` (PRD §16.1). */
+/** The desktop app's folder: listed over the bridge, read from `./media/` (PRD §16.1). */
 function desktopLibrary(bridge: PlaylarkNative, folder: NativeFolder) {
-  return urlLibrary({
+  const library = urlLibrary({
     kind: 'desktop',
     name: folder.name,
     where: folder.path,
     list: () => bridge.listFiles(),
-    mediaUrl: (path) => `app://playlark/media/${encodePath(path)}`,
+    mediaUrl: (path) => `./media/${encodePath(path)}`,
     playlists: bridge.playlists,
-    tags: bridge.tags,
   });
+  return { ...library, tags: pageTagWriter(library.bytes, bridge.songs.replace) };
 }
 
 /** Chrome and Edge open a folder with the File System Access API (PRD §17). */
@@ -134,7 +135,7 @@ async function start(): Promise<void> {
         }
       : {}),
     index: native
-      ? bridgeIndexStore(native.index, (id) => `app://playlark/cover/${id}`)
+      ? bridgeIndexStore(native.index, (id) => `./cover/${id}`)
       : (server?.index ?? local ?? browserIndexStore()),
     imageUrl: (bytes, mime) => URL.createObjectURL(new Blob([bytes], { type: mime })),
     volume: saved.volume,

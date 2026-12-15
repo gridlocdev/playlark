@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodePath, fileListLibrary, formatTime, rangeSource } from '../src/index.ts';
+import { encodePath, fileListLibrary, formatTime, rangeSource, readInParts } from '../src/index.ts';
 
 /** A fake server holding `bytes`, answering Range requests and counting them. */
 function server(bytes: Uint8Array, honourRange = true) {
@@ -31,6 +31,29 @@ describe('reading a file over HTTP', () => {
     const { fetcher } = server(bytes, false);
     const source = rangeSource('/f', bytes.length, fetcher);
     expect(await source.read(70_000, 5)).toEqual(bytes.slice(70_000, 70_005));
+  });
+
+  it('reads a whole file in parts, and any reply that is the whole file already', async () => {
+    const sized = (length: number) => {
+      const { fetcher, requests } = server(bytes.slice(0, length));
+      const withTotal = (async (url: string, init?: RequestInit) => {
+        const res = await fetcher(url, init);
+        const headers = { 'content-range': `bytes x/${length}` };
+        return new Response(await res.arrayBuffer(), { status: length ? 206 : 416, headers });
+      }) as typeof fetch;
+      return { withTotal, requests };
+    };
+    const long = sized(200_000);
+    expect(new Uint8Array(await readInParts('/f', long.withTotal, 90_000))).toEqual(bytes);
+    expect(long.requests).toEqual(['bytes=0-89999', 'bytes=90000-179999', 'bytes=180000-269999']);
+    const exact = sized(90_000);
+    expect((await readInParts('/f', exact.withTotal, 90_000)).byteLength).toBe(90_000);
+    expect(exact.requests).toHaveLength(1);
+    expect((await readInParts('/f', sized(0).withTotal)).byteLength).toBe(0);
+    const whole = server(bytes, false);
+    expect(new Uint8Array(await readInParts('/f', whole.fetcher, 10))).toEqual(bytes);
+    const gone = (() => Promise.resolve(new Response('', { status: 404 }))) as unknown as typeof fetch;
+    await expect(readInParts('/f', gone)).rejects.toThrow('The file is gone.');
   });
 
   it('escapes each part of a path', () => {

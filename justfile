@@ -16,14 +16,15 @@ run-web:
 
 # Desktop app in dev mode (builds the web client first).
 [group('run')]
-run-desktop: build-desktop
+run-desktop: build-web
     pnpm --filter @playlark/desktop start
 
-# Desktop app with no window, Dock icon or sound, on a throwaway profile in ./.headless-data, with the fixtures.
+# Desktop app with no window, Dock icon or sound, on a throwaway profile in ./.headless-data, with the fixtures. It
+# answers requests on stdin (docs/development.md).
 [group('run')]
 run-desktop-headless dir=(justfile_directory() / ".headless-data"): build-desktop
     mkdir -p "{{ dir }}"
-    cd apps/desktop && PLAYLARK_USER_DATA="{{ dir }}" PLAYLARK_MUSIC="{{ justfile_directory() }}/e2e/fixtures/basic" pnpm exec electron out/main.js --headless --remote-debugging-port=9348
+    PLAYLARK_USER_DATA="{{ dir }}" PLAYLARK_MUSIC="{{ justfile_directory() }}/e2e/fixtures/basic" apps/desktop/src-tauri/target/debug/playlark --headless
 
 # The built web client, as a static site (http://localhost:4173).
 [group('run')]
@@ -55,7 +56,7 @@ cli *args:
 
 # ── Build ─────────────────────────────────────────────────────────────────
 
-# Build everything: the web client and the desktop app.
+# Build the web client (`just build-desktop` builds the desktop app).
 [group('build')]
 build:
     pnpm build
@@ -65,17 +66,17 @@ build:
 build-web:
     pnpm --filter @playlark/web build
 
-# Build the desktop app's main process and copy the web client into apps/desktop/out.
+# Build the desktop app for testing, with the web client inside (a debug build, not packaged).
 [group('build')]
 build-desktop: build-web
-    pnpm --filter @playlark/desktop build
+    pnpm --filter @playlark/desktop build:debug
 
 # Package the desktop app for this OS into apps/desktop/release (.dmg and .zip on macOS).
 [group('build')]
 package-desktop: build-web
     pnpm --filter @playlark/desktop package
 
-# Package an unpacked app only (faster; for local testing).
+# Package the .app only (macOS, faster; for local testing).
 [group('build')]
 package-desktop-dir: build-web
     pnpm --filter @playlark/desktop package --dir
@@ -131,7 +132,7 @@ install-desktop: package-desktop-dir
 
 # ── Quality ───────────────────────────────────────────────────────────────
 
-# Everything CI checks: format, lint, typecheck, tests, build.
+# Everything CI checks: format, lint, typecheck, tests, build, and the desktop app's Rust code.
 [group('quality')]
 check:
     pnpm check
@@ -160,6 +161,7 @@ typecheck:
 [group('quality')]
 fmt:
     pnpm format
+    cd apps/desktop/src-tauri && cargo fmt
 
 # Check formatting without changing anything.
 [group('quality')]
@@ -199,10 +201,11 @@ e2e-webkit *args: build-web
 drive *args: build-web
     node e2e/drive.ts "$@"
 
-# Desktop smoke test: the built Electron app, headless, with a throwaway profile.
+# Desktop checks: the built desktop app, headless, on throwaway profiles. Arguments filter the tests, as for `just e2e`.
 [group('quality')]
-e2e-desktop: build-desktop
-    pnpm exec playwright test -c e2e/playwright.config.ts --project=desktop
+[positional-arguments]
+e2e-desktop *args: build-desktop
+    pnpm exec playwright test -c e2e/playwright.config.ts --project=desktop "$@"
 
 # ── Housekeeping ──────────────────────────────────────────────────────────
 
@@ -215,7 +218,7 @@ setup:
 # Remove build output.
 [group('housekeeping')]
 clean:
-    rm -rf .e2e-data .e2e-build apps/web/dist apps/desktop/out "{{ release }}" .headless-data .e2e-results .e2e-report .types-e2e .types-test
+    rm -rf .e2e-data .e2e-build apps/web/dist apps/desktop/src-tauri/target "{{ release }}" .headless-data .e2e-results .e2e-report .types-e2e .types-test
     find . -name '*.tsbuildinfo' -not -path '*/node_modules/*' -delete
 
 # Remove build output and every node_modules (run `just setup` after).

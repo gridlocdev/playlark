@@ -1,5 +1,5 @@
-# Every push and pull request: format, lint, types, unit tests and the build (`pnpm check`), then the browser
-# scenarios in headless Chromium and WebKit. The desktop scenarios need Electron and run locally with `just e2e-desktop`.
+# Every push and pull request: format, lint, types, unit tests, the build and the desktop app's Rust code (`pnpm check`),
+# then the browser scenarios in headless Chromium and WebKit. The desktop checks run on a Mac with `just e2e-desktop`.
 name: Check
 
 on:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,6 +20,12 @@ jobs:
         with:
           node-version: 22.18
           cache: pnpm
+      # What Tauri builds on (https://v2.tauri.app/start/prerequisites/#linux).
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm exec playwright install --with-deps chromium webkit

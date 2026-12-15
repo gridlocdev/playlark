@@ -1,6 +1,6 @@
 # Playlark — product requirements
 
-Playlark is a music player for one person's own library: a folder of MP3, FLAC, M4A (AAC and ALAC), Ogg (Vorbis and Opus) and WAV files. It runs as a desktop app (Electron), in the browser from a self-hosted NAS server (installable on a phone), and as a `playlark` command line, all on the same engine. It replaces the Music app and YT Music for music the user owns. Code cites this document as `PRD §n`.
+Playlark is a music player for one person's own library: a folder of MP3, FLAC, M4A (AAC and ALAC), Ogg (Vorbis and Opus) and WAV files. It runs as a desktop app (Tauri: the system's web view), in the browser from a self-hosted NAS server (installable on a phone), and as a `playlark` command line, all on the same engine. It replaces the Music app and YT Music for music the user owns. Code cites this document as `PRD §n`.
 
 ## §1 Goals
 
@@ -35,7 +35,7 @@ Playlark is a music player for one person's own library: a folder of MP3, FLAC, 
 ### §3.2 The index
 
 - Scanning produces the index: one entry per song with its path relative to the music folder (always `/` separators), size, modified time, the tags read (§4), duration, format, and a cover reference.
-- The index is a cache, not data. It lives in the app's data folder (desktop: `libraries/<key>/library.json` in Electron's userData, one per music folder (§16.2); NAS: the server's data folder; browser: IndexedDB), never in the music folder. A missing, corrupt or newer-format index is thrown away and rebuilt with no question asked.
+- The index is a cache, not data. It lives in the app's data folder (desktop: `libraries/<key>/library.json` in the app's data folder, one per music folder (§16.2); NAS: the server's data folder; browser: IndexedDB), never in the music folder. A missing, corrupt or newer-format index is thrown away and rebuilt with no question asked.
 - Cover images found during scanning are stored once per distinct image (named by SHA-256 of the bytes) in `covers/` beside the index. Images no longer used by any song are deleted after a scan.
 - Format: JSON `{ "format": 1, "root": "<absolute path or folder name>", "scannedAt": "<ISO>", "songs": [...] }`, written atomically.
 
@@ -279,16 +279,19 @@ The exact number of real samples, so the player can trim what encoders add (§8.
 
 Playlark checks each format at runtime (`decodeAudioData` succeeds or fails) and remembers the answer per codec for the session. Expected:
 
-| Format     | Desktop (Electron/Chromium) | Chrome/Edge   | Firefox | Safari (macOS, iPhone) |
-| ---------- | --------------------------- | ------------- | ------- | ---------------------- |
-| MP3        | ✓                           | ✓             | ✓       | ✓                      |
-| FLAC       | ✓                           | ✓             | ✓       | ✓                      |
-| M4A (AAC)  | ✓                           | ✓             | ✓       | ✓                      |
-| M4A (ALAC) | runtime check               | runtime check | ✗       | ✓                      |
-| Ogg Vorbis | ✓                           | ✓             | ✓       | ✗ (most versions)      |
-| Ogg Opus   | ✓                           | ✓             | ✓       | runtime check          |
-| WAV (PCM)  | ✓                           | ✓             | ✓       | ✓                      |
+| Format     | Desktop (macOS) | Chrome/Edge   | Firefox | Safari (macOS, iPhone) |
+| ---------- | --------------- | ------------- | ------- | ---------------------- |
+| MP3        | ✓               | ✓             | ✓       | ✓                      |
+| FLAC       | ✓               | ✓             | ✓       | ✓                      |
+| M4A (AAC)  | ✓               | ✓             | ✓       | ✓                      |
+| M4A (ALAC) | ✓               | runtime check | ✗       | ✓                      |
+| Ogg Vorbis | ✓               | ✓             | ✓       | ✗ (most versions)      |
+| Ogg Opus   | ✓               | ✓             | ✓       | runtime check          |
+| WAV (PCM)  | ✓               | ✓             | ✓       | ✓                      |
 
+- The macOS app decodes with Core Audio, through the system's web view. Its column was checked with generated files: MP3 (CBR, VBR, MPEG-2 and 2.5), FLAC up to 24-bit 192 kHz and 5.1, AAC-LC and HE-AAC, ALAC 16 and 24-bit, Ogg Vorbis, Opus, and WAV with PCM, float, A-law, µ-law and ADPCM all play. MP3 inside an M4A or a WAV doesn't. HE-AAC v2 plays in mono, and the channels of 5.1 AAC come in AAC's own order, so its centre is heard on the left.
+- A song decoded by Core Audio starts late by up to 14 ms when it is an MP3 with no LAME or Info header, and loses its first 3 ms when it is an Ogg Vorbis file written by ffmpeg's own encoder: nothing in the file says so.
+- The Windows app plays what Edge does, and the Linux app what the installed GStreamer plugins do.
 - A codec that failed shows its songs greyed with "Can't play this format here" in their info, and they are skipped in the queue (§8.3). The e2e fixtures (§21) confirm the desktop column; the table is corrected when a check disagrees.
 
 ## §13 Errors and notices
@@ -336,17 +339,18 @@ Every command is in the command catalog and reachable from ⌘K; the native menu
 ## §15 Media keys and Now Playing
 
 - Every target sets `navigator.mediaSession` metadata (title, artist, album, cover) and position state, and handles play, pause, stop, previous track, next track, seek to, seek forward and seek backward (10 s).
-- Desktop: Electron's Chromium routes this to the macOS Now Playing widget, Control Center and the keyboard's media keys (hardware media key handling stays on). No `globalShortcut` registrations.
+- Desktop: the system's web view routes this to the macOS Now Playing widget, Control Center and the keyboard's media keys. No global shortcuts are registered.
 - Phone (NAS web app): the same gives lock-screen and Control Center controls.
 
 ## §16 Desktop app
 
 ### §16.1 Window and security
 
-- One window, standard house rules: sandboxed renderer, context isolation, the `playlarkNative` bridge as the only native access, confined to the music folder; native menu from the catalog; unified toolbar.
-- Song audio and covers reach the renderer through the app's own protocol, at `app://playlark/media/<path>`, with range support, confined to the music folder and the covers folder, not through IPC.
+- One window, standard house rules: the page runs in the system's web view with the `playlarkNative` bridge as its only native access, confined to the music folder; native menu from the catalog; unified toolbar.
+- Song audio and covers reach the renderer through the app's own protocol, at `playlark://localhost/media/<path>` (the page's own origin), with range support, confined to the music folder and the covers folder. A song is read in parts, so the app never holds a whole one.
 - Closing the window quits the app (no background playback with no window in 1.0).
-- Before the window closes it asks the page to save what it holds (the queue, favourites and play counts) and waits for the page's answer, for up to 2 seconds, so a change made just before quitting is kept.
+- Music plays on at full speed while the window is minimised, covered or hidden.
+- Before the window closes it asks the page to save what it holds (the queue, favourites and play counts) and waits for the page's answer, for up to 2 seconds, so a change made just before quitting is kept. Quitting from the Dock or by logging out does the same.
 
 ### §16.2 The folder
 
@@ -357,7 +361,7 @@ Every command is in the command catalog and reachable from ⌘K; the native menu
 
 ### §16.3 Headless mode
 
-- `PLAYLARK_HEADLESS=1` or `--headless`: `show: false`, no Dock icon, audio muted, a temporary userData folder (or `PLAYLARK_USER_DATA`), the folder from `PLAYLARK_MUSIC`, and every native dialog skipped and logged (open-folder pickers, the first-start question, message boxes). `uncaughtException` and `unhandledRejection` handlers are registered first thing in the main process, log to stderr and exit non-zero, so Electron's error dialog never appears. A test covers this.
+- `PLAYLARK_HEADLESS=1` or `--headless`: no window, no Dock icon, audio muted, nothing sent to the system's Now Playing, a temporary data folder (or `PLAYLARK_USER_DATA`), the folder from `PLAYLARK_MUSIC`, and every native dialog skipped and logged (open-folder pickers, the first-start question, message boxes). A bug in the app's own code prints to stderr and ends the run with exit code 1, with no crash report on the screen. A test covers this.
 
 ### §16.4 Watching the folder
 
@@ -404,7 +408,7 @@ Every command is in the command catalog and reachable from ⌘K; the native menu
 - Settings window (⌘,): Appearance (System, Light, Dark), ReplayGain (Off, Track, Album) and pre-amp, Crossfade (Off, 1–12 s), Rescan on start (on).
 - Stored in `settings.json` in the app's data folder (desktop), the browser's storage (web and NAS client). Volume is remembered the same way.
 - Each change takes effect at once and is saved; there is no OK button. ReplayGain, pre-amp and crossfade apply from the next song. Pre-amp is off while ReplayGain is Off. Settings… is in the File group of the command list, which the macOS menu bar shows in the app menu.
-- Appearance also sets Electron's `nativeTheme.themeSource`, read from `settings.json` before the window opens, so menus and the title bar match.
+- Appearance also sets the app's own theme, read from `settings.json` before the window opens, so menus and the title bar match.
 - With Rescan on start off, the index from last time is shown and the folder isn't read until Rescan (⌘R); a folder with no index yet is read anyway.
 
 ## §20 CLI
@@ -430,7 +434,7 @@ Every command is in the command catalog and reachable from ⌘K; the native menu
 - Tag readers and writers: round trips per format and per tag version, odd cases (unsynchronised ID3, UTF-16 without BOM, `moov` after `mdat`, Ogg comments across pages), and "audio bytes unchanged" after every write. Random tag-edit sequences check the invariant.
 - Queue, shuffle and loop: unit and random-operation tests against a simple reference model.
 - Gapless: an offline test decodes two fixtures that make one continuous sine when joined and checks the join has no gap or click (sample-exact).
-- Playwright scenarios run the web build headless on a fixture library, in Chromium and in WebKit (muted, with no Now Playing entry); a desktop smoke test runs Electron headless and kills every Electron process it starts.
+- Playwright scenarios run the web build headless on a fixture library, in Chromium and in WebKit (muted, with no Now Playing entry); the desktop checks run a debug build of the desktop app headless and end every process they start.
 
 ## §22 Open questions
 

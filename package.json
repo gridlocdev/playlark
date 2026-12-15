@@ -2,7 +2,7 @@
   "name": "playlark",
   "private": true,
   "type": "module",
-  "description": "Playlark — a music player for a folder of MP3, FLAC, M4A, Ogg and WAV files, in the browser, on the desktop (Electron) and from a self-hosted NAS.",
+  "description": "Playlark — a music player for a folder of MP3, FLAC, M4A, Ogg and WAV files, in the browser, on the desktop (Tauri) and from a self-hosted NAS.",
   "license": "MIT",
   "engines": {
     "node": ">=22.18"
@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "build": "pnpm -r --filter './apps/*' run build",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @playlark/desktop check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

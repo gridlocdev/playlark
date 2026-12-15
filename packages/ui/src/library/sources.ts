@@ -203,13 +203,46 @@ export function rangeSource(url: string, size: number, fetcher: typeof fetch = f
   };
 }
 
+/** The desktop app holds a part of a song's file this big at a time while it hands the page the whole of it. */
+const PART = 4 * 1024 * 1024;
+
+/** The whole file at `url`, asked for a part at a time, or in one reply when the server sends it so. */
+export async function readInParts(
+  url: string,
+  fetcher: typeof fetch = fetch,
+  part = PART,
+): Promise<ArrayBuffer> {
+  const get = (from: number) => fetcher(url, { headers: { Range: `bytes=${from}-${from + part - 1}` } });
+  const first = await get(0);
+  // No byte to ask for: the file is empty.
+  if (first.status === 416) return new ArrayBuffer(0);
+  if (!first.ok) throw readError(first.status);
+  const total = Number(first.headers.get('content-range')?.split('/')[1]);
+  const start = await first.arrayBuffer();
+  if (first.status === 200 || start.byteLength === total) return start;
+  const whole = new Uint8Array(total);
+  whole.set(new Uint8Array(start));
+  for (let at = start.byteLength; at < total;) {
+    const next = await get(at);
+    if (!next.ok) throw readError(next.status);
+    const bytes = new Uint8Array(await next.arrayBuffer());
+    if (bytes.length === 0) throw readError(next.status);
+    whole.set(bytes, at);
+    at += bytes.length;
+  }
+  return whole.buffer;
+}
+
+const readError = (status: number) =>
+  new Error(status === 404 ? 'The file is gone.' : `Couldn’t read the file (${status}).`);
+
 /** A path as URL path segments, each one escaped. */
 export function encodePath(path: string): string {
   return path.split('/').map(encodeURIComponent).join('/');
 }
 
 /**
- * A folder served over HTTP: the NAS server (`/api/…`) and the desktop app (`app://playlark/media/…`) both list
+ * A folder served over HTTP: the NAS server (`/api/…`) and the desktop app (`./media/…`) both list
  * the folder one way and serve each file with Range support.
  */
 export function urlLibrary(options: {
@@ -235,9 +268,9 @@ export function urlLibrary(options: {
     list: options.list,
     open: (f) => Promise.resolve(rangeSource(options.mediaUrl(f.path), f.size, fetcher)),
     bytes: async (path) => {
+      if (options.kind === 'desktop') return readInParts(options.mediaUrl(path), fetcher);
       const res = await fetcher(options.mediaUrl(path));
-      if (!res.ok)
-        throw new Error(res.status === 404 ? 'The file is gone.' : `Couldn’t read the file (${res.status}).`);
+      if (!res.ok) throw readError(res.status);
       return res.arrayBuffer();
     },
   };

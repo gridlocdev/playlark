@@ -34,13 +34,13 @@
  */
 .pl-unified .pl-toolbar {
   padding-left: 84px;
-  -webkit-app-region: drag;
+  --app-region: drag;
 }
 .pl-unified.pl-fullscreen .pl-toolbar {
   padding-left: 16px;
 }
 .pl-unified :is(button, input, select, textarea, a, [role='menu'], [role='dialog']) {
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 
 /* Back, forward and search in the toolbar (§6.1, §6.4) */

@@ -1,6 +1,6 @@
 /**
  * The library index and its covers in an app data folder (PRD §3.2): `library.json` and `covers/<sha256>.<ext>`.
- * Shared by the desktop app (Electron's userData) and the NAS server (its data folder). Never the music folder.
+ * Shared by the CLI (the desktop app's data folder) and the NAS server (its own). Never the music folder.
  */
 import { readFile, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';

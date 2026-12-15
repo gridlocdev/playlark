@@ -76,7 +76,7 @@ Playlark is a music player for one folder of music files. It lists the songs fro
 
 **Command**: One action in the command catalog, with a name, an optional shortcut and a description. Keys, ⌘K, right-click menus, the menu bar and the Keyboard Shortcuts window all run the same commands. _Avoid_: action, menu item
 
-**Desktop app**: Playlark as an Electron app, with the **Music folder** on your computer and its settings in its data folder. _Avoid_: Electron app, native app
+**Desktop app**: Playlark as an app of its own (built with Tauri), with the **Music folder** on your computer and its settings in its data folder. _Avoid_: Tauri app, native app
 
 **Server**: The Playlark server that serves one **Music folder** and the web client to any browser on the network, usually on a NAS. _Avoid_: backend, NAS app
 
