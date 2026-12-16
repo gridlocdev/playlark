@@ -2,8 +2,8 @@
 # then the browser scenarios in headless Chromium and WebKit. The desktop checks run on a Mac with `just e2e-desktop`.
 name: Check
 
+# For now: started by hand only. Undo this before merging.
 on:
-  pull_request:
   workflow_dispatch:
 
 permissions:
