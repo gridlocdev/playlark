@@ -4,6 +4,7 @@ import {
   KeyProbe,
   PROBE_IDLE_MS,
   SEQUENCE_MS,
+  isMac,
   probeKey,
   startProbe,
   type CommandSpec,
@@ -188,14 +189,16 @@ describe('Keyboard shortcuts', () => {
         removeEventListener: (t: 'keydown', l: (e: ProbeEvent) => void, o: { capture: boolean }) =>
           target.removeEventListener(t, l as unknown as EventListener, o),
       };
+      // The model reads Mod from the system it runs on, as the app does: ⌘ on a Mac, Ctrl elsewhere.
+      const modK = { key: 'k', code: 'KeyK', metaKey: isMac, ctrlKey: !isMac };
       const probe = new KeyProbe();
       probe.start(keys, c, () => shown);
       keys.addEventListener('keydown', (e) => reached.push(e.key), { capture: false });
-      target.dispatchEvent(keydown({ key: 'k', code: 'KeyK', metaKey: true }));
+      target.dispatchEvent(keydown(modK));
       expect(probe.result.value).toMatchObject({ kind: 'command', command: { id: 'menu' } });
       expect(reached).toEqual([]);
       shown = false;
-      target.dispatchEvent(keydown({ key: 'k', code: 'KeyK', metaKey: true }));
+      target.dispatchEvent(keydown(modK));
       expect(probe.on.value).toBe(false);
       expect(reached).toEqual(['k']);
     });
