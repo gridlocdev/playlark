@@ -190,6 +190,7 @@ export {
   PREAMP_LIMIT,
   replayGainFactor,
   trimFor,
+  type Decoder,
   type ReplayGainMode,
   type Trim,
 } from './playback.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Song } from '@playlark/core';
-import { type EngineContext, RAMP, WebAudioEngine, silentWav } from '../src/index.ts';
+import { type EngineContext, RAMP, WebAudioEngine, decoderOf, silentWav } from '../src/index.ts';
 
 /** A gain parameter that records what was scheduled on it. */
 class FakeParam {
@@ -86,6 +86,16 @@ function setup() {
   engine.onEnded = () => events.push('ended');
   return { context, engine, events, element };
 }
+
+describe('the decoder', () => {
+  it('is GStreamer for WebKit on Linux, whatever the user agent says', () => {
+    expect(decoderOf({ vendor: 'Apple Computer, Inc.', platform: 'Linux x86_64' })).toBe('gstreamer');
+    expect(decoderOf({ vendor: 'Apple Computer, Inc.', platform: 'MacIntel' })).toBe('other');
+    expect(decoderOf({ vendor: 'Google Inc.', platform: 'Linux x86_64' })).toBe('other');
+    expect(decoderOf({ vendor: '', platform: 'Linux x86_64' })).toBe('other');
+    expect(decoderOf(undefined)).toBe('other');
+  });
+});
 
 describe('the Web Audio engine', () => {
   it('skips the encoder delay and plays the song’s real length', async () => {

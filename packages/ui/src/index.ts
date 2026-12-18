@@ -77,6 +77,7 @@ export {
 export {
   RAMP,
   WebAudioEngine,
+  decoderOf,
   silentWav,
   volumeGain,
   type AudioEngine,

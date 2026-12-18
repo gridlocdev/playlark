@@ -12,26 +12,38 @@ export interface Trim {
 const MP3_DECODER_DELAY = 529;
 
 /**
+ * What decodes the songs (§8.3). GStreamer, under WebKit on Linux (the Linux desktop app, and WebKit browsers there),
+ * gives an MP3 the same length Core Audio does but keeps the decoder's own delay at its start, so the length alone
+ * can't tell them apart.
+ */
+export type Decoder = 'gstreamer' | 'other';
+
+/**
  * Which part of the decoder's output is the song (§4.3, §8.3). When the output is longer than the song's real
  * length, the encoder delay is cut from the start and the rest from the end; when it already matches (the
  * decoder trimmed for us), nothing is cut. `frames` and `rate` are the decoded buffer's.
  *
  * Chromium always trims. Safari and the Mac app (Core Audio) trim some files: an M4A with only an edit list loses its
- * delay but keeps its padding, and a mono or low-rate MP3 loses only the decoder's delay.
+ * delay but keeps its padding, and a mono or low-rate MP3 loses only the decoder's delay. GStreamer trims no MP3, and
+ * cuts an M4A's edit list one sample short at the start: it counts in nanoseconds and rounds down.
  */
 export function trimFor(
   frames: number,
   rate: number,
   song: Pick<Song, 'duration' | 'sampleRate' | 'encoderDelay' | 'codec'>,
+  decoder: Decoder = 'other',
 ): Trim {
   const whole: Trim = { start: 0, duration: frames / rate };
   if (!(song.duration > 0) || !(rate > 0)) return whole;
   const real = Math.round(song.duration * rate);
-  // One frame either way is rounding, not padding.
   const extra = frames - real;
+  if (decoder === 'gstreamer' && extra === 1 && song.codec === 'aac' && (song.encoderDelay ?? 0) > 0)
+    return { start: 1 / rate, duration: real / rate };
+  // One frame either way is rounding, not padding.
   if (extra <= 1) return whole;
   const scale = song.sampleRate > 0 ? rate / song.sampleRate : 1;
-  const encoder = (song.encoderDelay ?? 0) - (song.codec === 'mp3' ? MP3_DECODER_DELAY : 0);
+  const decoderCut = song.codec === 'mp3' && decoder !== 'gstreamer' ? MP3_DECODER_DELAY : 0;
+  const encoder = (song.encoderDelay ?? 0) - decoderCut;
   const delay = Math.round(Math.max(0, encoder) * scale);
   // Output that still had the delay would be at least that much longer, give or take rounding.
   const start = extra + 1 < delay ? 0 : Math.min(delay, extra);

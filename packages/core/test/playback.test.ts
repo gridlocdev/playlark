@@ -38,6 +38,18 @@ describe('gapless trimming', () => {
     expect(trimFor(88200 + 1023, 44100, m4a).start).toBeCloseTo(1023 / 44100, 9);
   });
 
+  it('cuts the MP3 decoder’s delay too, and an M4A’s leftover sample, after GStreamer', () => {
+    // The fixture's numbers: LAME's delay of 576 and padding of 1,242, decoded as 59 frames of 1,152 samples.
+    const mp3 = song({ encoderDelay: 1105, encoderPadding: 713, duration: 66150 / 44100 });
+    expect(trimFor(67968, 44100, mp3, 'gstreamer')).toEqual({ start: 1105 / 44100, duration: 66150 / 44100 });
+    expect(trimFor(67968, 44100, mp3)).toEqual({ start: 576 / 44100, duration: 66150 / 44100 });
+    // An edit list's 1,024 samples, cut in nanoseconds rounded down: 1,023.
+    const m4a = song({ codec: 'aac', encoderDelay: 1024, duration: 66150 / 44100 });
+    expect(trimFor(66151, 44100, m4a, 'gstreamer')).toEqual({ start: 1 / 44100, duration: 66150 / 44100 });
+    expect(trimFor(66150, 44100, m4a, 'gstreamer')).toEqual({ start: 0, duration: 66150 / 44100 });
+    expect(trimFor(66151, 44100, m4a)).toEqual({ start: 0, duration: 66151 / 44100 });
+  });
+
   it('scales the delay when the decoder resampled', () => {
     expect(trimFor(96000 + 2000, 48000, song({ encoderDelay: 1105 })).start).toBeCloseTo(627 / 48000, 6);
   });

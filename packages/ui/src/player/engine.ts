@@ -7,7 +7,7 @@
  * exact sample the playing one ends, so an album plays without a gap (PRD §8.6). The player talks to the
  * `AudioEngine` interface; tests pass a fake.
  */
-import { type Song, type Trim, fadeCurves, trimFor } from '@playlark/core';
+import { type Decoder, type Song, type Trim, fadeCurves, trimFor } from '@playlark/core';
 
 export interface AudioEngine {
   /** Decodes a whole file and trims the encoder's silence (PRD §8.6); rejects when this browser can't decode it. */
@@ -110,6 +110,14 @@ export function silentWav(seconds: number, rate: number): Uint8Array<ArrayBuffer
   return wav;
 }
 
+/**
+ * What decodes this page's songs (PRD §8.3): WebKit on Linux decodes with GStreamer. `platform` is the system's own
+ * even where the user agent names another one.
+ */
+export function decoderOf(nav: Pick<Navigator, 'vendor' | 'platform'> | undefined): Decoder {
+  return nav?.vendor === 'Apple Computer, Inc.' && nav.platform.startsWith('Linux') ? 'gstreamer' : 'other';
+}
+
 /** A short fade on start, stop and seek so the waveform never jumps (a click). */
 export const RAMP = 0.01;
 /** Points in a crossfade's gain curves. */
@@ -125,10 +133,12 @@ export class WebAudioEngine implements AudioEngine {
   #voice: Voice | null = null;
   #next: Voice | null = null;
   #pausedAt: number | null = null;
+  readonly #decoder: Decoder;
 
-  constructor(context: EngineContext, output: EngineOutput) {
+  constructor(context: EngineContext, output: EngineOutput, decoder = decoderOf(globalThis.navigator)) {
     this.#context = context;
     this.#output = output;
+    this.#decoder = decoder;
     this.#volume = context.createGain();
     this.#volume.connect(output.node);
   }
@@ -151,7 +161,7 @@ export class WebAudioEngine implements AudioEngine {
 
   async decode(bytes: ArrayBuffer, song: Song): Promise<DecodedSong> {
     const buffer = await this.#context.decodeAudioData(bytes);
-    const trim = trimFor(buffer.length, buffer.sampleRate, song);
+    const trim = trimFor(buffer.length, buffer.sampleRate, song, this.#decoder);
     const decoded: WebSong = { duration: trim.duration, buffer, trim };
     return decoded;
   }
