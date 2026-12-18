@@ -10,7 +10,7 @@
 - Safari: M4A songs with no iTunes gapless data no longer lose up to 20 ms at the start, and mono MP3s no longer lose 12 ms.
 - **Press a Shortcut…** in the Keyboard Shortcuts window (⌘/) shows which command a key runs, without running it. Esc or **Stop** ends it, and it ends by itself after 30 seconds without a key.
 - Keyboard focus is drawn by the app in one ring, in light and dark. The song list rings the row the arrow keys move from, album covers, artists and subfolders are one Tab stop each with the arrow keys inside, and closing a dialog puts focus back on the song or album it was opened from, even when it was opened from ⌘K.
-- The desktop app is built with Tauri instead of Electron: it runs in the system's own web view, so it is a fraction of the size. It opens your folder, settings, library, window and zoom as they were.
+- The desktop app is built with Tauri instead of Electron. It runs in the system's own web view, so it is a fraction of the size, and it opens your folder, settings, library, window and zoom as they were. On a Mac it needs macOS 15.4 or later.
 - On the Mac, ALAC songs play. MP3 sound inside an M4A or WAV file no longer does, HE-AAC v2 plays in mono, and 5.1 AAC plays with its channels in the wrong places.
 - If you build Playlark yourself, `just install-desktop` offers to quit a running copy and opens it again after installing.
 
