@@ -17,28 +17,18 @@
 
 ## 1.0.0 (2026-11-22)
 
-- Open a music folder and see every MP3, FLAC, M4A (AAC and ALAC), Ogg Vorbis, Opus and WAV file in it, with titles, artists, albums and lengths read from the files' own tags.
-- Play songs with play, pause, next, previous, skip and volume, from the now-playing bar, the keyboard, media keys and the lock screen. Playing a song queues the list from there, and the queue panel shows what comes next.
-- The command menu (⌘K), the Keyboard Shortcuts window (⌘/) and the menu bar, all from one list of commands.
-- Cover art beside the playing song and on the lock screen: the picture inside the file, or the folder's cover image.
-- The library is remembered between runs and shown at once; a rescan reads only what changed, and the list fills in as it goes.
-- Browse by Albums, Artists and Folders, with album and artist pages, back and forward (⌘[ ⌘]), and a sidebar (⌥⌘S). Sort the song list by any column.
-- Search (⌘F) finds artists, albums and songs as you type, ignoring case and accents.
-- Select several songs with ⇧ and ⌘, or all of them (⌘A), and play just those. Go to Album, Go to Artist and Go to Current Song (⌘L).
-- Gapless playback: each song starts on the exact sample the last one ends, in every format, with ReplayGain (Album by default) and an optional crossfade.
-- The queue panel: drag to reorder, Delete or × to remove, Clear Up Next. Play Next and Add to Queue from the song's right-click menu. In the desktop app, Show in Finder (Show in File Explorer on Windows, Show in File Manager on Linux) from the same menu. Shuffle (⌘S), Loop This Song (⌥⌘R) and Loop Queue (⌥⇧⌘R) as two buttons, and Shuffle buttons on album, artist and folder pages.
-- The queue comes back paused, on the same song and second, the next time the folder is opened.
-- Lists draw only the rows in view, so very large libraries scroll smoothly.
-- Files that can't be read stay listed, and the status bar's **Show** lists each one with the reason.
-- Sort names (artist, album artist, album, title) and ReplayGain values are read from every format.
-- Playlists: every `.m3u8` and `.m3u` file in the folder is in the sidebar; missing songs show greyed and are skipped. In the desktop app, New Playlist (⌘N), Add to Playlist… or a drag onto the sidebar, reorder by dragging, Delete to take songs out, Rename and Delete Playlist (to the trash), all with Undo (⌘Z) and saved at once. A playlist changed by another app is picked up, or asks Keep Mine or Use Theirs while you are editing it.
-- Favourites (♥, ⌥⌘F) and play counts, with Favourites, Recently Added and Most Played in the sidebar. A play counts after half the song or 4 minutes; a moved song keeps its stats.
-- Song Info (⌘I): see a song's tags, cover and file facts, and in the desktop app edit the tags and cover of MP3, FLAC, M4A, Ogg Vorbis, Opus and WAV files, one song or many at once. Only changed fields are written, each file is checked after writing, the original goes to the trash, and ⌘Z puts the old tags back.
-- The desktop app (Electron), the browser build (Chrome and Edge open a folder directly), and a server that plays a NAS folder in any browser.
-- The NAS server reads its folder itself, keeps the library, covers, favourites and play counts in its data folder, and notices changes to the folder (or reads it every minute with `--poll`). Every device that plays from it shares favourites and play counts, and can edit playlists and tags; `--read-only` turns those writes off.
-- On a phone: a bottom tab bar, a mini player that opens full screen, tap to play, and Add to Home Screen for an app that opens offline.
-- A Docker image and `compose.example.yaml` for running the server on a NAS.
-- An app icon.
-- Settings (⌘,): Light, Dark or System appearance, ReplayGain mode and pre-amp, crossfade, and Rescan on start.
-- The desktop app asks at first start whether to use your Music folder or choose one, and asks again, naming it, when that folder is gone. The last three folders keep their library index, so switching back with Open Music Folder… is quick.
-- The `playlark` command: list songs, albums and artists, search, check for missing tags, missing covers, duplicates and unreadable files, edit tags, make and change playlists, and play from a terminal, with `--json` output for scripts and an agent skill file.
+The first release of Playlark, a music player for a folder of your own music files. It runs as a desktop app, in the browser and from a small server on your NAS.
+
+### What's new
+
+- **Your folder is the library.** Open a folder and Playlark lists every MP3, FLAC, M4A (AAC and ALAC), Ogg Vorbis, Opus and WAV file in it, from the files' own tags. Nothing is imported or copied, and the library opens at once the next time.
+- **Gapless playback.** Each song starts on the exact sample the last one ends, so live albums and mixes play without a gap. ReplayGain evens out loudness, and an optional crossfade blends songs from different albums.
+- **A queue you can see and change.** Playing a song queues the list from there. Drag to reorder, use **Play Next** and **Add to Queue**, and turn on **Shuffle**, **Loop This Song** or **Loop Queue**. The queue comes back paused on the same song and second next time.
+- **Browse and search.** Albums, Artists and Folders pages with covers, a sortable Songs list, and search (⌘F) that ignores case and accents.
+- **Playlists.** Every `.m3u8` and `.m3u` file in the folder shows in the sidebar. In the desktop app and on the NAS server you can make, fill, reorder, rename and delete them, with Undo.
+- **Favourites and play counts.** Mark songs with ♥, and find them under **Favourites**, **Recently Added** and **Most Played**.
+- **Song Info (⌘I).** See a song's tags, cover and file details. In the desktop app and on the NAS server you can edit tags and covers for one song or many. Each file is checked after writing, the original goes to the trash, and ⌘Z puts it back.
+- **Keyboard first.** ⌘K runs any command by name, and ⌘/ lists every shortcut. Media keys and the lock screen work too.
+- **Play from your NAS.** The server serves your music folder and the player to any browser on your network, shares favourites and play counts between devices, and has a Docker image you build from the source. It has no sign-in, so keep it on a network you trust or behind a login. On a phone it has a tab bar, a full-screen player and **Add to Home Screen**.
+- **Settings (⌘,).** Light, Dark or System appearance, ReplayGain, crossfade and rescan on start.
+- **The `playlark` command.** List, search and check your library, edit tags and playlists, and play songs from a terminal, with `--json` output for scripts.
